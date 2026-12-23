@@ -1,0 +1,194 @@
+let frameTick=-1,sim,renderer,cameraMode=0,cameraZoom=1,trail=[],pressed=0,paused=false,demonstration=false,frameHandle=0,clock=0,acc=0,inputs=[],starting=false,flightResult=null;
+const pointers=new Map(),audio={};
+let orbit=0,drag=null;
+function attachCamera(canvas){
+ canvas.onwheel=e=>{
+  if(e.ctrlKey||e.metaKey||paused)return;
+  e.preventDefault();adjustZoom(-Math.sign(e.deltaY)*.033)
+ };
+ canvas.onpointerdown=e=>{
+  if(paused||cameraMode!==0||drag||e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,angle:orbit}
+ };
+ canvas.onpointermove=e=>{
+  if(paused||drag?.id!==e.pointerId)return;
+  orbit=bound(drag.angle+(drag.x-e.clientX)*3.56/canvas.clientWidth,-1.71,1.43);
+  frameTick=-1
+ };
+ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
+  if(drag?.id===e.pointerId)drag=null
+ };
+}
+function changeView(){
+ drag=null;orbit=0;
+ cameraMode=(cameraMode+1)%3;
+ frameTick=-1;
+ toast(['Chase view','Centreline view',renderer?.accelerated()?'Cockpit view':'Nose view'][cameraMode]);
+}
+function adjustZoom(delta){
+ if(cameraMode===2)return;
+ cameraZoom=bound(cameraZoom+delta,.71,1.12);
+ frameTick=-1;
+}
+function enableAudio(){
+ try{
+  if(!audio.ctx){
+   const ctx=audio.ctx=new AudioContext();audio.gain=ctx.createGain();audio.gain.gain.value=0;audio.gain.connect(ctx.destination);
+   const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),data=b.getChannelData(0);
+   let n=0;for(let i=0;i<data.length;i++){n=.91*n+.09*(2*Math.random()-1);data[i]=n}
+   const air=ctx.createBufferSource();air.buffer=b;air.loop=true;air.connect(audio.gain);air.start();
+   const osc=audio.osc=ctx.createOscillator(),g=ctx.createGain();g.gain.value=.075;osc.type='triangle';osc.connect(g);g.connect(audio.gain);osc.start()
+  }
+  audio.ctx.resume();
+ }catch{pref.audio=false;toast('Sound unavailable in this browser.')}
+}
+function volume(){
+ if(!audio.ctx)return;
+ const ctx=audio.ctx,on=pref.audio&&!paused&&state.view==='flight';
+ audio.gain.gain.setTargetAtTime(on?.22+sim.v*.0009:0,ctx.currentTime,.15);
+ if(on)audio.osc.frequency.setTargetAtTime(70+sim.thrust*1.7,ctx.currentTime,.08)
+}
+function chime(){
+ if(!pref.audio||!audio.ctx)return;
+ const ctx=audio.ctx,osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=740;gain.gain.setValueAtTime(.08,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.32);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.34)
+}
+function resetKeys(){powerAim=null;drag=null;orbit=0;pressed=0;pointers.clear();document.querySelectorAll('.held').forEach(el=>el.classList.remove('held'))}
+function leave(){renderer?.release();renderer=null;cancelAnimationFrame(frameHandle);resetKeys();state.view='home';paused=false;volume();if(state.a.day!==istDay())boot();else home()}
+function pause(menu=true){
+ if(state.view!=='flight')return;paused=true;resetKeys();cancelAnimationFrame(frameHandle);volume();
+ if(menu)modal('pause','Flight paused','<p>'+esc(state.a.city)+' · Runway '+state.a.runway+'</p><button class="primary full" data-act="close">Resume flight</button><button class="secondary full" data-act="plate">Approach plate</button><button class="secondary full" data-act="'+(demonstration?'demo':'fly')+'">Restart</button><button class="secondary full" data-act="home">Exit to flight deck</button>')
+}
+function resume(){if(!paused||state.view!=='flight')return;paused=false;clock=performance.now();volume();frameHandle=requestAnimationFrame(animate)}
+function padButton(key,label,text){return '<button data-key="'+key+'" aria-label="'+label+'" title="'+label+'">'+text+'</button>'}
+async function start(demo){
+ if(starting)return;starting=true;
+ try{
+  if(!state.ready)throw Error('Connect to the flight server first.');
+  if(pref.audio)enableAudio();
+  if(!OFFLINE&&!demo)state.token=(await api('start',{contest:state.contest})).token;
+  else if(OFFLINE&&state.a.day!==istDay()){await boot();return toast('A new challenge just opened.')}
+  cancelAnimationFrame(frameHandle);resetKeys();state.view='flight';state.modal='';panel.close();demonstration=demo;
+  const a=state.a;sim=initial(a);renderer?.release();renderer=makeScene(a);cameraMode=demo?0:2;cameraZoom=1;frameTick=-1;paused=false;trail=[];inputs=[];acc=0;
+  gpsRange=0;layoutStamp='';stopInspection();
+  root.innerHTML=flightMarkup(a,demo);
+  mountControls();
+  volume();drawHud(0);
+  attachCamera($('#scene'));
+  if(!renderer.accelerated())toast('Lightweight view · Enable WebGL 2 for full 3D');
+  clock=performance.now();frameHandle=requestAnimationFrame(animate);
+ }catch(e){if(!state.ready||e.message.includes('changed')){leave();await boot()}toast(e.message)}finally{starting=false}
+}
+function animate(now){
+ if(paused||state.view!=='flight')return;
+ acc+=Math.max(0,Math.min(.25,(now-clock)/1000));clock=now;
+ let baseMask=pressed;for(const m of pointers.values())baseMask|=m;
+ let mask=baseMask;
+ while(acc>=STEP&&!sim.end){
+  const g=sim.gates.length;
+  if(!drag)orbit=Math.abs(orbit)<.002?0:orbit*.81;
+  mask=baseMask;
+  if(mask&48)powerAim=null;
+  if(powerAim!==null){
+   const delta=powerAim-sim.thrust;
+   if(Math.abs(delta)<=.47&&powerAim!==0&&powerAim!==100||Math.abs(delta)<.001)powerAim=null;
+   else mask|=delta>0?16:32
+  }
+  if(demonstration)mask=coach(sim,state.a);
+  const last=inputs.at(-1);if(last?.[0]===mask)last[1]++;else inputs.push([mask,1]);
+  step(sim,mask,state.a);acc-=STEP;
+  if(sim.gates.length>g&&sim.gates[g].ok||sim.t%HZ===0&&sim.t<4*HZ&&demonstration)chime();
+  if(sim.t%6===0)trail.push([sim.x,sim.z]);
+  if(sim.t%9===0)volume();
+ }
+ if(frameTick!==sim.t){drawHud(mask);frameTick=sim.t}if(sim.end){finishFlight();return}
+ frameHandle=requestAnimationFrame(animate)
+}
+function setText(id,value){const el=document.getElementById(id),t=String(value);if(el&&el.textContent!==t)el.textContent=t}
+function drawHud(mask){
+ const a=state.a,s=sim;
+ const canvas=$('#scene');
+ renderer(canvas,s,cameraMode,pref.guide,cameraZoom,orbit);
+ // In nose view the flight-path marker shows the direction of ground motion,
+ // so the displacement from the centre of the view reveals crosswind drift.
+ const vector=$('#vector');
+ vector.hidden=cameraMode!==2||!!s.touch||!renderer.accelerated();
+ if(!vector.hidden){
+  const w=canvas.clientWidth,h=canvas.clientHeight,F=Math.min(w*1.19,Math.max(w*.84,h*.89));
+  const yaw=s.yaw*RAD,bank=s.bank*RAD,pitch=(2.2+5*s.stick)*RAD-.034;
+  const x=s.dx*Math.cos(yaw)-s.gs*Math.sin(yaw),z=s.gs*Math.cos(yaw)+s.dx*Math.sin(yaw);
+  const y=s.vs*Math.cos(pitch)-z*Math.sin(pitch),depth=Math.max(.5,z*Math.cos(pitch)+s.vs*Math.sin(pitch));
+  vector.style.left=(w*.5+F*(x*Math.cos(bank)-y*Math.sin(bank))/depth)+'px';
+  vector.style.top=(h*.415-F*(x*Math.sin(bank)+y*Math.cos(bank))/depth)+'px';
+  vector.style.transform='translate(-50%,-50%) rotate('+(-s.bank)+'deg)'
+ }
+ paintControls(s,a,mask);
+ const dist=target(a)-s.z,roll=Math.max(0,s.gs*s.gs/7.38-s.gs/60);
+ const remain=s.touch?dist:Math.abs(s.z);
+ setText('dist',(remain>=1000?(remain/1000).toFixed(2)+' km':Math.round(remain)+' m')+(s.touch?' to stop':s.z<0?' to runway':' in'));
+ setText('course','RWY '+deg(a.heading)+'   TRACK '+deg(a.heading+Math.atan2(s.dx,s.gs)/RAD));
+ setText('flags',(demonstration?'DEMO   ':'')+'GATES   '+GATES.map((_,i)=>s.gates[i]?(s.gates[i].ok?'●':'×'):'○').join('  '));
+ let cue=s.t<90?'Intercept the turquoise gates':'';
+ if(s.touch)cue=s.thrust>1?'Idle thrust · Hold S or −':dist-roll>8?'Coast · '+Math.ceil(dist-roll)+' m to brake':!s.braking?'Brake now':'Braking';
+ else if(s.v<122)cue='Low speed · Add power';else if(s.v>155)cue='High speed · Reduce power';
+ else if(s.h<=4.3)cue='Flare · Hold ↓';else if(s.h<14&&Math.abs(s.bank)>7)cue='Level wings';else if(s.h<12)cue='Prepare to flare';
+ if(!pref.guide&&cue==='Intercept the turquoise gates')cue='Track the runway centre';
+ setText('cue',cue);
+
+}
+async function recordOnline(){
+ const msg=$('#verification');if(msg)msg.textContent='Checking flight…';
+ try{
+  const r=await api('finish',{contest:state.contest,name:pref.name,token:state.token,inputs});
+  if(msg)msg.textContent='Verified · '+r.verified.points+' points';
+  await refreshBoard().catch(()=>{});
+ }catch(e){
+  if(msg)msg.innerHTML=esc(e.message)+' <button data-act="resubmit">Retry submission</button>';
+ }
+}
+function finishFlight(){
+ const a=state.a,r=stats(sim,a),ok=r.end==='Parked';flightResult=r;state.view='result';resetKeys();volume();
+ if(!demonstration){
+  save('log',[{...r,day:a.day,city:a.city,runway:a.runway},...load('log',[])].slice(0,60));
+  if(ok&&OFFLINE){
+   const scores=load('scores',[]),match=x=>x.contest===state.contest&&x.name===pref.name;
+   if((scores.find(match)?.score??-1)<r.points)save('scores',[...scores.filter(x=>!match(x)),{...r,score:r.points,name:pref.name,contest:state.contest}].slice(-500));
+   refreshBoard();
+  }
+ }
+ const why={'Wing strike':'Roll level before touchdown.','Stall':'Keep airspeed above 116 kt. Add power with W.','Runway excursion':'Steer gently after touchdown and keep the stripe under the aircraft.','Hard impact':'Pull the nose up near 12 ft to soften the landing.','Short of the runway':'Raise the nose briefly when you are below the glidepath.','Outside the runway':'Turn into the wind earlier to arrest the drift.','Runway overrun':'At touchdown, cut power and watch the projected stop.'};
+ const result=ok?'<div class="points">'+r.points+' <span>/ 1,000</span></div>'+['Gates · '+r.gates+'/3','Touchdown · '+r.sink+' fpm','Centreline · '+Math.abs(r.offset)+' m','Stop · '+Math.abs(r.stop)+' m '+(r.stop<0?'short':'long')].map((t,i)=>'<div class="part"><span>'+t+'</span><progress value="'+r.parts[i]+'" max="'+[300,300,240,160][i]+'"></progress><b>'+r.parts[i]+'</b></div>').join(''):'<p>'+esc(why[r.end]||'Keep the jet stable at 138 kt and line up with the centre stripe.')+'</p>';
+ modal('result',demonstration?'Instructor demo':ok?'Landing complete':r.end,'<p>'+esc(a.city)+' · RWY '+a.runway+' · '+r.seconds+' sec</p>'+result+'<p class="note" id="verification">'+(demonstration?'Practice only · Score not submitted':ok?(OFFLINE?'Device leaderboard · '+esc(pref.name):'Checking flight…'):'No points awarded')+'</p><div class="buttons"><button class="secondary" data-act="home">Flight deck</button><button class="primary" data-act="fly">'+(demonstration?'Your turn':'Fly again')+'</button></div>'+(ok&&!demonstration?'<button class="secondary full" data-act="board">Leaderboard</button>':''));
+ if(!demonstration&&ok&&!OFFLINE)recordOnline()
+}
+window.addEventListener('keydown',e=>{
+ if(state.view==='hangar'){
+  if(e.code==='Escape')home();
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)inspection?.toggle()}
+  if(e.code==='Equal')inspection?.adjust(.05);
+  if(e.code==='Minus')inspection?.adjust(-.05);
+  return
+ }
+ if(state.view!=='flight'||paused||panel.open)return;
+ if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();pause();return}
+ if(e.metaKey||e.altKey||e.ctrlKey)return;
+ if(e.code==='KeyC'&&!e.repeat)changeView();
+ if(e.code==='KeyH'&&!e.repeat)toggleInstruments();
+ if(e.code==='Equal'||e.code==='NumpadAdd')adjustZoom(.04);
+ if(e.code==='Minus'||e.code==='NumpadSubtract')adjustZoom(-.04);
+ if(keys[e.code]){e.preventDefault();if(!demonstration)pressed|=keys[e.code]}
+});
+window.addEventListener('keyup',e=>{if(keys[e.code])pressed&=~keys[e.code]});
+window.addEventListener('blur',()=>{resetKeys();if(state.view==='flight'&&!paused)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.view==='flight'&&!paused)pause()});
+window.addEventListener('resize',()=>{
+ const a=state.a,s=state.view==='flight'?sim:initial(a);
+ frameTick=-1;
+ if(state.view==='home')redrawDeck();
+ if($('#plan')){const b=state.modal==='review'?draft:a;chart($('#plan'),b,b===a?s:initial(b),'plan');if($('#profile'))profile($('#profile'),a,s)}
+});
+deckPhoto.addEventListener('load',redrawDeck);
+if(document.fonts){
+ Promise.all(['400 16px Geist','700 24px Geist','500 12px Mono'].map(f=>document.fonts.load(f))).then(redrawDeck).catch(()=>{});
+}
+boot();

@@ -1,0 +1,8 @@
+.git
+.openai
+.data
+.sites-runtime
+.env*
+node_modules
+dist
+*.sqlite*

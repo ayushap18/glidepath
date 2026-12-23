@@ -1,0 +1,76 @@
+import {istDay,scheduled,validate,replay} from '../src/flight.js';
+
+const send=(data,status=200,extra={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extra}});
+const bad=(message,status=400)=>send({error:message},status);
+const id=()=>crypto.randomUUID();
+async function body(req){
+ if(!req.headers.get('content-type')?.startsWith('application/json'))throw Error('JSON required.');
+ const reader=req.body?.getReader();if(!reader)throw Error('Empty request.');
+ let size=0,raw='';const decoder=new TextDecoder();
+ while(true){const r=await reader.read();if(r.done)break;
+  if((size+=r.value.length)>55000){await reader.cancel();throw Error('Upload too large.')}
+  raw+=decoder.decode(r.value,{stream:true});
+ }
+ const val=JSON.parse(raw+decoder.decode());if(!val||typeof val!=='object')throw Error('JSON object required.');return val;
+}
+export async function handleApi(req,env,now=Date.now()){
+ const url=new URL(req.url),path=url.pathname,post=req.method==='POST';
+ if(post&&(req.headers.get('origin')&&req.headers.get('origin')!==url.origin||req.headers.get('sec-fetch-site')==='cross-site'))return bad('Same-origin requests only.',403);
+ const db=env.DB;if(!db)return bad('The shared database is not connected.',503);
+ const query=(sql,...args)=>args.length?db.prepare(sql).bind(...args):db.prepare(sql);
+ const get=(sql,...args)=>query(sql,...args).first();
+ const rows=async(sql,...args)=>(await query(sql,...args).all()).results;
+ const day=istDay(now),account=env.HOSTED?req.headers.get('oai-authenticated-user-id'):null;
+ const cookie=req.headers.get('Cookie')?.match(/(?:^|;\s*)gp_id=([a-f0-9-]{36})(?:;|$)/)?.[1];
+ const player=account?'u:'+account:cookie||id();
+ const headers=account||cookie?{}:{'Set-Cookie':'gp_id='+player+'; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax'+(url.protocol==='https:'?'; Secure':'')};
+ const admin=!!(env.LOCAL_OWNER||(account&&account===env.OWNER_ID)||(env.ADMIN_KEY&&env.ADMIN_KEY.length>=16&&req.headers.get('x-admin-key')===env.ADMIN_KEY));
+ let data={};
+ if(post){try{data=await body(req)}catch{return bad('Supply valid JSON up to 55 KB.')}}
+ if(path==='/api/schedule'){
+  if(!admin)return bad('An owner key is required.',403);
+  if(post){
+   let a;try{a=validate(data.flight,day)}catch(e){return bad(e.message)}
+   const spec=JSON.stringify(a),rev=id();
+   const prior=await get('SELECT rev,spec FROM flights WHERE day=?',a.day);
+   if(prior?.spec===spec)return send({ok:true,day:a.day});
+   if(prior&&data.replace!==prior.rev)return bad('Another flight is already scheduled. Reload and review it before replacing.',409);
+   const r=prior?await query('UPDATE flights SET spec=?,rev=? WHERE day=? AND rev=?',spec,rev,a.day,prior.rev).run():await query('INSERT OR IGNORE INTO flights(day,spec,rev) VALUES(?,?,?)',a.day,spec,rev).run();
+   if(!r.meta.changes)return bad('Schedule changed. Refresh before replacing.',409);
+   return send({ok:true,day:a.day});
+  }
+  if(req.method!=='GET')return bad('Method not supported.',405);
+  return send({entries:(await rows('SELECT spec,rev FROM flights WHERE day>=? ORDER BY day',day)).map(r=>({flight:JSON.parse(r.spec),rev:r.rev}))});
+ }
+ const entry=await get('SELECT spec,rev FROM flights WHERE day=?',day);
+ const a=entry?JSON.parse(entry.spec):scheduled(day),contest=day+'@'+(entry?.rev||'v1');
+ if(path==='/api/day'&&req.method==='GET')return send({a,contest,admin,account:!!account},200,headers);
+ if(path==='/api/board'&&req.method==='GET'){
+  const list=await rows('SELECT callsign,score,data,player,ts FROM results WHERE contest=? ORDER BY score DESC, ts, player LIMIT 100',contest);
+  const own=await get('SELECT score,data,ts FROM results WHERE contest=? AND player=?',contest,player);
+  const total=await get('SELECT count(*) AS n FROM results WHERE contest=?',contest);
+  return send({contest,total:total.n,best:own?own.score:null,rows:list.map((r,i)=>({rank:i+1,me:r.player===player,name:r.callsign,score:r.score,...JSON.parse(r.data)}))},200,headers);
+ }
+ if(!post)return bad('Route not found.',404);
+ if(!cookie&&!account)return bad('Enable first-party cookies for ranked flights.',403);
+ if(data.contest!==contest)return bad('The daily flight changed. Refresh to start the new approach.',409);
+ if(path==='/api/start'){
+  const count=await get('SELECT count(*) AS n FROM sessions WHERE player=? AND started>?',player,now-60000);
+  if(count.n>=12)return bad('Too many starts. Wait a minute.',429);
+  const token=id();
+  await db.batch([query('DELETE FROM sessions WHERE started<?',now-900000),query('INSERT INTO sessions(token,player,contest,started) VALUES(?,?,?,?)',token,player,contest,now)]);
+  return send({token});
+ }
+ if(path==='/api/finish'){
+  if(typeof data.token!=='string'||typeof data.name!=='string'||!/^[-a-zA-Z0-9_ ]{2,18}$/.test(data.name.trim()))return bad('Choose a callsign with 2–18 letters, numbers, spaces, underscores or hyphens.');
+  const session=await get('SELECT started FROM sessions WHERE token=? AND player=? AND contest=? AND used=0',data.token,player,contest);
+  if(!session||now-session.started>900000)return bad('Flight already recorded or expired.',409);
+  let out;try{out=replay(a,data.inputs)}catch(e){return bad(e.message)}
+  if(now-session.started<(out.seconds-1)*1000)return bad('Flight duration does not match the log.');
+  const r=await query('UPDATE sessions SET used=1 WHERE token=? AND used=0',data.token).run();
+  if(!r.meta.changes)return bad('Flight already recorded.',409);
+  await query('INSERT INTO results(contest,player,callsign,score,data,ts) VALUES(?,?,?,?,?,?) ON CONFLICT(contest,player) DO UPDATE SET callsign=excluded.callsign,score=excluded.score,data=excluded.data,ts=excluded.ts WHERE excluded.score>results.score',contest,player,data.name.trim(),out.points,JSON.stringify(out),now).run();
+  return send({verified:out});
+ }
+ return bad('Route not found.',404);
+}

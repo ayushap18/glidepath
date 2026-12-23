@@ -1,0 +1,17 @@
+{
+  "day": "2026-12-24",
+  "city": "New Delhi",
+  "iata": "DEL",
+  "icao": "VIDP",
+  "name": "Indira Gandhi International",
+  "runway": "29L",
+  "heading": 290,
+  "length": 4430,
+  "width": 60,
+  "lat": 28.55563,
+  "lon": 77.09519,
+  "elevation": 777,
+  "wind": 258,
+  "speed": 11,
+  "light": "Day"
+}
