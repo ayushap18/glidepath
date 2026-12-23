@@ -4,7 +4,7 @@
 
 **Seven Indian airports. Three gates. One perfect landing.**
 
-[Fly offline](Glidepath-3D-v2.1.0.html) · [Read the instruments](#read-the-instruments) · [Chase 1000](#chase-1000) · [Host a leaderboard](docs/hosting.md)
+[**Play in browser**](https://ayushap18.github.io/glidepath/) · [Fly offline](Glidepath-3D-v2.1.0.html) · [Read the instruments](#read-the-instruments) · [Chase 1000](#chase-1000) · [Host a leaderboard](docs/hosting.md)
 
 <img src="docs/images/mumbai-27.jpg" alt="A twin jet crossing the approach lights over Mumbai at sunset, with runway 27 just ahead" width="100%">
 
@@ -17,6 +17,8 @@ You're 2.48 km from the runway at 138 knots. The wind is pushing you left. The n
 **Watch the dashed line.** It shows where you're going. In Glidepath, a good landing starts with knowing the difference between heading and track.
 
 ## Take the controls
+
+**[Fly on GitHub Pages](https://ayushap18.github.io/glidepath/)** for instant play. Scores and airport edits are saved in your browser. To compete with other pilots, [run the connected game](#run-the-connected-game).
 
 **Play in one file.** Open [Glidepath-3D-v2.1.0.html](Glidepath-3D-v2.1.0.html) on GitHub, choose **Download raw file**, then open the saved file in a browser. Look for **3D · v2.1.0** on the dashboard. The aircraft, scenery and instruments are included. Your logbook and offline scores stay in that browser.
 

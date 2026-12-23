@@ -1,4 +1,5 @@
 import {copyFileSync} from 'node:fs';
 import {downloadName} from './page.mjs';
 copyFileSync('dist/offline/Glidepath.html',downloadName);
-console.log('Updated',downloadName);
+copyFileSync(downloadName,'docs/index.html');
+console.log('Updated',downloadName,'and docs/index.html');

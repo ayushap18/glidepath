@@ -1,5 +1,13 @@
 # Hosting Glidepath
 
+## GitHub Pages
+
+[Play Glidepath](https://ayushap18.github.io/glidepath/). GitHub Pages serves the standalone build from `main` → `/docs`. The flight deck, daily rotation, practice demo and browser-local scores work without a server. Airport changes apply to the current browser only.
+
+To publish a change, run `npm run release` and `npm test`, then commit the updated standalone HTML and `docs/index.html` together with the source. Pushing to `main` updates the site. Keep `docs/.nojekyll` so GitHub serves the game unchanged.
+
+## Connected server
+
 Use one Node process and a persistent disk. Run through an HTTPS reverse proxy, set `PUBLIC_ORIGIN` to the exact browser origin without a trailing slash and supply a random secret `ADMIN_KEY` of at least 16 characters via the host's secret manager. Set `HOST=0.0.0.0` only for an intended shared deployment. Default port is 4273. Protect the origin, enforce request limits and enable TLS before giving out the link. The owner enters the key in **Airport desk**. The browser holds it only in memory.
 
 A Dockerfile is included. Set `ADMIN_KEY` and `PUBLIC_ORIGIN` in your environment before running this example. It leaves the container behind a local reverse proxy.

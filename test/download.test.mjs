@@ -11,3 +11,9 @@ test('the README download matches the latest standalone game',()=>{
  assert.ok(readme.includes('('+downloadName+')'));
  assert.ok(readme.includes('3D · v'+version));
 });
+
+test('Pages serves the same game as the versioned download',()=>{
+ const live=readFileSync('docs/index.html');
+ assert.ok(live.equals(readFileSync(downloadName)),'Refresh docs/index.html with npm run release');
+ assert.ok(readFileSync('README.md','utf8').includes('https://ayushap18.github.io/glidepath/'));
+});
