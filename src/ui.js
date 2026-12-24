@@ -148,6 +148,7 @@ function act(id,el){
   case 'guide':return guide();
   case 'board':if(state.view==='result')home();return board();
   case 'book':return logBook();
+  case 'online':return location.assign('https://glidepath-aviation.wryjellyfish16.chatgpt.site/');
   case 'fly':return start(false);
   case 'demo':return start(true);
   case 'pause':return pause(true);

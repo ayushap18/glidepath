@@ -1674,6 +1674,13 @@ function drawDeck(c,w,h,a,board,log,pilot,ready,photo){
  const badgeX=small?left+13:right-135,badgeY=top+14;
  rect(badgeX,badgeY,116,30,15,'#071727ee','#8af4da88');
  label('3D · v'+VERSION,badgeX+58,badgeY+15,12,aqua,'center',103);
+ if(OFFLINE&&typeof location!=='undefined'&&location.hostname==='ayushap18.github.io'){
+  const posX=right-151,posY=top+61;
+  rect(posX,posY,138,42,21,aqua,'#ffffff80');
+  iconAt('Trophy',posX+22,posY+21,16,'#092328');
+  txt('Play online',posX+39,posY+21,14,'#092328',700);
+  hit('online','Play online',posX,posY,138,42)
+ }
  const ux=right-137,uy=small?top+13:top+hero-60;
  rect(ux,uy,118,39,20,'#07111fcb','#ffffff55');iconAt('Move',ux+21,uy+19,16,aqua);
  txt('3D view',ux+41,uy+19,14,ice,600);hit('hangar','Inspect aircraft in 3D',ux,uy,118,39);
@@ -2329,6 +2336,7 @@ function act(id,el){
   case 'guide':return guide();
   case 'board':if(state.view==='result')home();return board();
   case 'book':return logBook();
+  case 'online':return location.assign('https://glidepath-aviation.wryjellyfish16.chatgpt.site/');
   case 'fly':return start(false);
   case 'demo':return start(true);
   case 'pause':return pause(true);

@@ -32,3 +32,13 @@ test('GPS auto range closes on approach, manual scales stay fixed',()=>{
  assert.equal(app.approachRange(s,a,1),900);
  assert.equal(app.approachRange(s,a,2),3600);
 });
+
+test('Pages offers a separate shared flight on desktop and mobile',()=>{
+ const pages=new Function('Image','Path2D','location',shared+'\nreturn drawDeck;')(class{},class{},{hostname:'ayushap18.github.io'});
+ for(const [w,h] of [[320,1224],[1440,900]]){
+  const hits=pages(canvas,w,h,a,{best:null},[],{audio:false},true,{complete:false});
+  verify(hits,w,h,['online','fly','guide','hangar']);
+  const [,,x,y,b,d]=hits.find(([id])=>id==='online');
+  for(const [id,,u,v,p,q] of hits)if(id!=='online')assert.ok(x+b<=u||u+p<=x||y+d<=v||v+q<=y,id);
+ }
+});
