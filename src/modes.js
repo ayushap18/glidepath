@@ -1,4 +1,5 @@
 // Practice configurations are separate from the signed daily contest.
+const practiceAirports=airports.concat(typeof international==='undefined'?[]:international);
 const flightModes={
  free:['Free Flight','PlaneTakeoff','Choose your approach','#6ce5cb'],
  training:['Training','Target','Guided drills','#85bcff'],
@@ -21,7 +22,7 @@ function flightAirport(){
  return state.a
 }
 function practiceFlight(mode,form,day){
- const a={...airports.find(x=>x.iata===form.airport),day,mode,guide:true};
+ const a={...practiceAirports.find(x=>x.iata===form.airport),day,mode,guide:true};
  if(!a.icao||!flightModes[mode])throw Error('Choose a runway and flight mode.');
  if(mode==='training')return {...a,light:'Day',wind:a.heading,speed:4,drill:form.drill};
  if(mode==='extreme'){
@@ -38,11 +39,11 @@ function practiceFlight(mode,form,day){
 function practiceMenu(mode){
  const [name,glyph,,color]=flightModes[mode];
  const saved=load('setup-'+mode,{});
- const airport=airports.find(a=>a.iata===(saved.airport||state.a.iata))||airports[0];
+ const airport=practiceAirports.find(a=>a.iata===(saved.airport||state.a.iata))||airports[0];
  const options=(label,key,values,def)=>'<label>'+label+'<select name="'+key+'">'+values.map(([v,t])=>'<option value="'+v+'" '+(String(saved[key]??def)===String(v)?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
  const number=(label,key,max,def)=>'<label>'+label+'<input type="number" required min="0" max="'+max+'" name="'+key+'" value="'+esc(saved[key]??def)+'"></label>';
  const toggle=(label,key,def)=>'<label class="toggle">'+label+'<input type="checkbox" name="'+key+'" '+((saved[key]??def)?'checked':'')+'></label>';
- let fields=options('Airport and runway','airport',airports.map(a=>[a.iata,a.city+' · '+a.iata+' / RWY '+a.runway]),airport.iata);
+ let fields=options('Airport and runway','airport',practiceAirports.map(a=>[a.iata,a.city+' · '+a.iata+' / RWY '+a.runway]),airport.iata);
  if(mode==='training'||mode==='extreme'){
   const training=mode==='training';
   fields+=options(training?'Lesson':'Weather preset',training?'drill':'storm',Object.entries(training?drills:storms).map(([k,v])=>[k,v[0]]),training?'steer':'squall')
@@ -52,6 +53,7 @@ function practiceMenu(mode){
    options('Visibility','visibility',[[0,'Clear'],[3000,'Haze · 3 km'],[1500,'Mist · 1.5 km'],[750,'Fog · 750 m']],0)+
    '<div class="modeGrid">'+toggle('Rain','rain',false)+toggle('3D gates','guide',true)+'</div>'
  }
+ if(mode==='free'&&!OFFLINE)fields+='<button type="button" class="secondary full" id="metar">Load airport weather · METAR</button><small id="metarStatus" role="status"></small>';
  modal('practice',name,'<form id="modeForm" style="--accent:'+color+'">'+fields+'<div id="modeBrief" aria-live="polite"></div><small>Practice only · Saved in your logbook. No ranked tries, XP or streaks.</small><button class="primary full">'+icon(glyph,19)+'Start '+name+'</button></form>');
  const form=$('#modeForm');
  function read(){
@@ -59,15 +61,43 @@ function practiceMenu(mode){
   for(const key of ['guide','rain'])data[key]=!!data[key];
   return data
  }
- function update(){
+ let observation=null;
+ function configured(){
   const a=practiceFlight(mode,read(),istDay());
+  if(observation){
+   const m=observation;
+   Object.assign(a,{wind:m.wind??a.wind,speed:bound(m.speed,0,28),visibility:m.visibility,rain:m.rain,storm:m.storm});
+  }
+  return a
+ }
+ const wx=form.querySelector('#metar');
+ if(wx){
+  const status=form.querySelector('#metarStatus'),station=form.elements.airport;
+  const clear=()=>{observation=null;status.textContent='';wx.textContent='Load airport weather · METAR';update()};
+  station.onchange=clear;
+  wx.onclick=async()=>{
+   if(observation)return clear();
+   const id=configured().icao;
+   wx.disabled=true;status.textContent='Fetching '+id+'…';
+   try{
+    const m=await api('weather?station='+id);
+    if(!form.isConnected||configured().icao!==id)return;
+    observation=m;wx.textContent='Use preset weather';
+    status.textContent=id+' · '+new Date(m.time).toISOString().slice(11,16)+' UTC · '+(m.storm?'Thunderstorm':m.rain?'Rain':'Dry')+(m.wind===null?' · Variable wind, preset direction':'')+(m.speed>28?' · Capped at 28 kt':'')+' · Lighting selected separately';
+    update()
+   }catch{if(configured().icao===id)status.textContent='Weather unavailable · Using preset conditions.'}
+   finally{wx.disabled=false}
+  }
+ }
+ function update(){
+  const a=configured();
   const detail=a.drill?drills[a.drill][1]:a.storm?'Heavy rain and shifting crosswinds. Watch the drift indicator and reduce your sink rate before touchdown.':'Line up on course '+deg(a.heading)+' at 138 kt. Flare at 12 ft and stop at '+target(a)+' m.';
   $('#modeBrief').innerHTML='<b>'+a.icao+' · '+a.light+' · '+deg(a.wind)+' / '+a.speed+' kt'+(a.visibility?' · '+a.visibility+' m visibility':'')+'</b><p>'+detail+'</p>'
  }
  form.oninput=update;update();
  form.onsubmit=e=>{
   e.preventDefault();const data=read();
-  const a=practiceFlight(mode,data,istDay());
+  const a=configured();
   save('setup-'+mode,data);state.practice=a;start(false)
  }
 }

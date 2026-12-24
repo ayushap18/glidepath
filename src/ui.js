@@ -130,7 +130,7 @@ function board(){
 }
 function logBook(){
  const rows=load('log',[]);
- modal('book','Flight logbook','<p>Last 60 manual flights on this device</p>'+(rows.length?rows.map(r=>'<div class="logRow"><div><b>'+esc(r.city)+' · '+esc(r.runway)+'</b><p>'+esc(r.day)+' · '+esc(flightModes[r.mode]?.[0]||'Daily')+' · '+(r.end==='Parked'?r.sink+' fpm · '+Math.abs(r.offset)+' m off':esc(r.end))+'</p></div><strong>'+r.points+'</strong></div>').join(''):'<div class="empty">'+icon('BookOpen',40)+'<h3>Your logbook is clear</h3><p>Your first approach will appear here.</p></div>')+'<button class="secondary full" data-act="home">Back to flight deck</button>')
+ modal('book','Flight logbook',(load('latestFilm')?'<button class="primary full" data-act="lastFilm">Replay last flight</button>':'')+'<button class="secondary full" data-act="showcase">Watch Hong Kong landing · Demo</button><p>Last 60 manual flights on this device</p>'+(rows.length?rows.map(r=>'<div class="logRow"><div><b>'+esc(r.city)+' · '+esc(r.runway)+'</b><p>'+esc(r.day)+' · '+esc(flightModes[r.mode]?.[0]||'Daily')+' · '+(r.end==='Parked'?r.sink+' fpm · '+Math.abs(r.offset)+' m off':esc(r.end))+'</p></div><strong>'+r.points+'</strong></div>').join(''):'<div class="empty">'+icon('BookOpen',40)+'<h3>Your logbook is clear</h3><p>Your first approach will appear here.</p></div>')+'<button class="secondary full" data-act="home">Back to flight deck</button>')
 }
 function pilotXP(){
  return load('pilotXP',null)??load('log',[]).reduce((total,r)=>total+(r.mode?0:flightXP(r)),0)
@@ -207,6 +207,9 @@ function act(id,el){
   case 'guide':return guide();
   case 'globalBoard':case 'dailyBoard':state.globalBoard=el.dataset.act==='globalBoard';$('#rankings').innerHTML=boardHTML();return;
   case 'board':if(state.view==='result')home();return board();
+  case 'cinema':return cinema(resultFilm);
+  case 'lastFilm':return cinema(load('latestFilm'));
+  case 'showcase':return cinema(showcase());
   case 'book':return logBook();
   case 'awards':return showAwards();
   case 'career':return showCareer();

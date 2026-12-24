@@ -16,6 +16,7 @@ async function body(req){
 export async function handleApi(req,env,now=Date.now()){
  const url=new URL(req.url),path=url.pathname,post=req.method==='POST';
  if(post&&(req.headers.get('origin')&&req.headers.get('origin')!==url.origin||req.headers.get('sec-fetch-site')==='cross-site'))return bad('Same-origin requests only.',403);
+ if(path==='/api/weather'&&req.method==='GET')return airportWeather(url.searchParams.get('station'),now);
  const db=env.DB;if(!db)return bad('The shared database is not connected.',503);
  const query=(sql,...args)=>args.length?db.prepare(sql).bind(...args):db.prepare(sql);
  const get=(sql,...args)=>query(sql,...args).first();
@@ -108,4 +109,26 @@ export async function handleApi(req,env,now=Date.now()){
   return send({verified:out});
  }
  return bad('Route not found.',404);
+}
+
+// Share one observation per station for five minutes, including concurrent requests.
+const observations=new Map();
+async function airportWeather(id,now){
+ if(!/^[A-Z]{4}$/.test(id||''))return bad('Invalid station.');
+ const cached=observations.get(id);
+ if(cached?.until>now)return cached.value.then(report=>send(report)).catch(()=>bad('No recent METAR available.',503));
+ if(observations.size>=128)observations.delete(observations.keys().next().value);
+ const value=(async()=>{
+  const res=await fetch('https://aviationweather.gov/api/data/metar?ids='+id+'&format=json',{
+   headers:{'User-Agent':'Glidepath-3D flight simulator (glidepath-3d.pages.dev)'},redirect:'error',signal:AbortSignal.timeout(6500)});
+  if(!res.ok)throw Error();
+  const [m]=await res.json();
+  if(m?.icaoId!==id||!Number.isFinite(m.obsTime)||Math.abs(now-m.obsTime*1000)>7200000||!Number.isFinite(m.wspd))throw Error();
+  const miles=parseFloat(m.visib);
+  return {time:m.obsTime*1000,wind:Number.isFinite(m.wdir)?m.wdir:null,speed:m.wspd,
+   visibility:Number.isFinite(miles)&&miles<6?Math.max(400,Math.round(miles*1609)):0,
+   rain:/RA|DZ/.test(m.wxString||''),storm:/TS/.test(m.wxString||'')};
+ })();
+ observations.set(id,{until:now+300000,value});
+ try{return send(await value)}catch{if(observations.has(id))observations.get(id).until=now+60000;return bad('No recent METAR available.',503)}
 }

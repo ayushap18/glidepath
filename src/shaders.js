@@ -3,7 +3,7 @@
 const flightHeader=`#version 300 es
 precision highp float;
 precision highp int;
-uniform vec4 U[7];
+uniform vec4 U[9];
 uniform int pass;
 #define eye U[0].xyz
 #define lens U[1]
@@ -42,6 +42,11 @@ void main(){
   ray.zy=turn(U[6].w)*ray.zy;
   ray.zx=turn(lens.w)*ray.zx;
   world=ray;return;
+ }
+ if(pass==2&&kind>=13){
+  float direction=(kind==13||kind==15)?1.:-1.;
+  if(kind<=14)p.z+=direction>0.?110.+clockTime*10.:field.y-110.-clockTime*9.;
+  else p.z+=direction>0.?70.+clockTime*6.:field.y-1700.-clockTime*6.;
  }
  if(pass==2&&kind==12){
   vec2 mast=vec2(p.z<600.?125.:1125.,field.x+22.);
@@ -143,8 +148,18 @@ vec3 fieldColor(vec3 v,float dist){
  vec3 lamp=lightColor();
  vec3 c=urban*(ambient()*.91+lamp*(.185+.41*day));
  c+=vec3(1.,.46,.16)*smoothstep(.59,.85,urban.r)*(.45*night+.18*dusk);
+ if(U[7].x!=0.){
+  float shore=max(x*U[7].x-540.,min(-175.-z,x*U[7].x+250.))+24.*sin(z*.012)+12.*sin(x*.022);
+  if(shore>0.){
+   float ripple=noise(g*vec2(.08,.44)+clockTime*.74);
+   vec3 water=mix(vec3(.035,.18,.245),vec3(.13,.36,.41),ripple)*(ambient()+lamp*.32);
+   water+=lamp*pow(sat(dot(reflect(v,vec3(0,1,0)),sunDir())),38.)*ripple;
+   c=mix(c,water,smoothstep(0.,14.,shore));
+  }
+ }
  if(boundary<35.){
   vec3 grass=mix(vec3(.207,.262,.142),vec3(.435,.436,.244),n*.48+.23*fine+.26*noise(g*.007));
+  if(U[7].y>0.)grass=vec3(.66,.51,.34)*(.77+.26*n+.16*fine);
   grass*=.95+.05*sin(x*.29);
   vec3 tarmac=vec3(.323,.334,.353)*(.89+.17*n+.12*fine);
   float crossRoad=abs(mod(z-55.+290.,580.)-290.);
@@ -194,6 +209,7 @@ vec3 architecture(vec3 v,float dist){
  vec3 N=normalize(normalV),sun=sunDir();
  vec3 light=ambient()*(.62+.38*N.y)+lightColor()*(.39+.23*day)*sat(dot(N,sun));
  vec3 c=base*light;
+ if(kind>=13)return fog(base*(light+vec3(.14)),v,dist);
  if(kind==12)return fog(base*(.72+.34*day),v,dist);
  if(kind==3)return fog(vec3(.95,.94,.89)*(ambient()+.31),v,dist);
  if(kind>0&&N.y<.4){
@@ -352,6 +368,35 @@ void main(){
   c=base*(.45+.4*day+.18*dusk+.34*edge)+lightColor()*.074*pow(edge,9.);
   c+=vec3(.03,.046,.065)*smoothstep(.82,1.,-local.y);
  }else c=aircraft(v);
+ // Twin tyre plumes are anchored at contact. Integrate a fading density
+ // along the camera ray, respecting foreground geometry on a fly-by.
+ float roll=U[7].w;
+ if(roll>=0.&&roll<145.&&pass!=8){
+  vec3 ray=normalize(world-eye);
+  if(pass<=1)ray=normalize(world);
+  float age=roll/70.;
+  for(int i=-1;i<=1;i+=2){
+   vec3 plume=vec3(U[8].x+float(i)*3.7, .47+age*1.8,U[8].y-2.+roll*.14)-eye;
+   float along=dot(plume,ray);
+   if(along>0.&&(pass==0||dist>along)){
+    vec3 delta=(plume-ray*along)/vec3(.68+age*2.,.54+age*1.6,2.+age*4.);
+    float smoke=exp(-dot(delta,delta))*(1.-smoothstep(.12,2.,age));
+    c=mix(c,vec3(.84,.87,.92)*(.53+.47*day),smoke*(.39+.29*sat(U[8].z/340.)));
+   }
+  }
+ }
+ if(U[7].z>0.&&pass<=2){
+  float flash=exp(-abs(mod(clockTime+1.,11.7)-4.)*8.);
+  c+=vec3(.22,.26,.33)*flash;
+ }
+ if(U[2].w>0.&&U[8].w>0.&&pass<=2){
+  vec2 drop=gl_FragCoord.xy/screenSize.y*36.;
+  drop.y+=clockTime*.72;
+  float seed=hash(floor(drop));
+  vec2 d=(fract(drop)-vec2(.24+.52*seed,.5))*vec2(1.,.76);
+  float r=length(d);
+  if(seed>.72&&r<.105)c+=vec3(.24,.27,.3)*exp(-sq((r-.065)*67.))*(d.y*12.+.28);
+ }
  // Soft filmic shoulder and a modest lens vignette.
  vec2 p=gl_FragCoord.xy/screenSize-.5;
  c*=1.044-.328*dot(p,p);

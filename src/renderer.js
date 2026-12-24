@@ -20,15 +20,28 @@ function flightLens(a,s,mode,w,h,zoom=1,orbit=0){
  const ex=s.x+(nose?14*Math.sin(yaw):back*Math.sin(angle)),
   ey=s.h+deck+(nose?1.18+14*Math.sin(pitch):height),
   ez=s.z+(nose?14*Math.cos(yaw):-pivot-back*Math.cos(angle));
- return new Float32Array([
+ const {sea,sand}=landscape(a);
+ const lens=new Float32Array([
   ex,ey,ez,a.visibility||0,
   2*focal/w,2*focal/h,1-2*horizon,nose?yaw:-angle,
   s.x,s.h+deck,s.z,Number(!!a.rain),
   yaw,pitch,bank,breeze.speed,
   a.width/2,a.length,target(a),(breeze.from-a.heading+180)*RAD,
   s.t/HZ,Number(a.light==='Day'),Number(a.light==='Night'),bound(rollMetres/31,0,1),
-  w,h,nose?bank:0,nose?pitch-.034:0
- ])
+  w,h,nose?bank:0,nose?pitch-.034:0,
+  sea,Number(sand),Number(!!a.storm),s.touch?s.z-s.touch.z:-1,
+  s.touch?.offset||0,s.touch?.z||0,s.touch?.sink||0,Number(nose)
+ ]);
+ if(mode===3||mode===4){
+  // Track from a low dolly or pan from a fixed camera beside touchdown.
+  const fixed=mode===4,dx=fixed?-76-s.x:53,dz=fixed?(s.focusZ??s.touch?.z??350)+22-s.z:10+orbit*25;
+  const distance=Math.hypot(dx,dz),height=fixed?2.6:s.h+6.5;
+  const tele=Math.min(w/58,h/33)*distance*zoom;
+  lens[0]=s.x+dx;lens[1]=height;lens[2]=s.z+dz;
+  lens[4]=2*tele/w;lens[5]=2*tele/h;lens[6]=-.06;
+  lens[7]=Math.atan2(-dx,-dz);lens[27]=Math.atan2(s.h+deck-height,distance);
+ }
+ return lens
 }
 function flightPasses(s,mode,guide){
  const order=[0,1,2];
