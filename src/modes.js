@@ -15,7 +15,11 @@ const storms={
  monsoon:['Monsoon dusk',22,-44,950,'Dusk'],
  night:['Night storm',28,35,1250,'Night']
 };
-function flightAirport(){return state.practice||state.a}
+function flightAirport(){
+ if(state.practice)return state.practice;
+ if(state.view==='flight'||state.view==='result')return activeDaily?.a||state.a;
+ return state.a
+}
 function practiceFlight(mode,form,day){
  const a={...airports.find(x=>x.iata===form.airport),day,mode,guide:true};
  if(!a.icao||!flightModes[mode])throw Error('Choose a runway and flight mode.');

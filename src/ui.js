@@ -10,7 +10,7 @@ const load=(k,def)=>{if(k in cache)return cache[k];try{return JSON.parse(localSt
 const save=(k,v)=>{cache[k]=v;try{localStorage.setItem('gp1:'+k,JSON.stringify(v))}catch{persistent=false}};
 const pref=load('prefs',{name:'GP-'+Math.floor(1000+Math.random()*9000),audio:true,guide:true});
 save('prefs',pref);
-const state={a:scheduled(istDay()),contest:'',admin:OFFLINE,board:{rows:[],total:0,best:null},token:'',view:'home',adminKey:'',modal:'',ready:false};
+const state={a:scheduled(istDay()),contest:'',admin:OFFLINE,board:{rows:[],total:0,best:null},view:'home',adminKey:'',modal:'',ready:false};
 let noticeTimer;
 function toast(t){
  let el=$('#toast');
@@ -24,10 +24,24 @@ async function api(path,data){
  const headers={};if(data)headers['content-type']='application/json';
  if(state.adminKey&&path==='schedule')headers['x-admin-key']=state.adminKey;
  const res=await fetch('/api/'+path,{headers,method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,cache:'no-store'});
- const body=await res.json();if(!res.ok)throw Error(body.error||'Request failed.');return body;
+ const body=await res.json().catch(()=>null);
+ if(!res.ok||!body)throw Object.assign(Error(body?.error||'Flight service unavailable.'),{status:res.status});
+ return body;
 }
+let boardRequest=0;
 async function refreshBoard(){
- if(!OFFLINE){const b=await api('board');if(b.contest!==state.contest){if(state.view==='home')return boot();return}state.board=b}
+ if(!OFFLINE){
+  const request=++boardRequest,b=await api('board');
+  if(request!==boardRequest)return;
+  if(b.contest!==state.contest){if(state.view==='home')return boot();return}
+  if(state.rules==='classic'){
+   b.classic=true;
+   const attempts=load('attempts',{});
+   b.tries=attempts.contest===b.contest?attempts.tries:0;
+   b.dailyRank=b.rows.find(row=>row.me)?.rank??null;
+  }
+  state.board=b
+ }
  else{
   const list=load('scores',[]).filter(v=>v.contest===state.contest).sort((a,b)=>b.score-a.score);
   const rows=list.map((v,i)=>({...v,rank:i+1,me:v.name===pref.name}));
@@ -40,12 +54,12 @@ async function refreshBoard(){
  if($('#rankings'))$('#rankings').innerHTML=boardHTML();
 }
 async function boot(){
- state.ready=false;
- try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0};home();if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}await refreshBoard()}
+ boardRequest++;state.ready=false;
+ try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0,classic:r.rules==='classic'};home();if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}await refreshBoard()}
  catch(e){home();toast('Could not connect to the flight server. Retry when connected.')}
 }
 setInterval(countdown,1000);
-setInterval(()=>{if(!document.hidden&&state.view==='home'&&state.ready&&!OFFLINE){if(state.modal==='board'||(!state.modal&&state.board.record!=null))refreshBoard().catch(()=>{});else if(!state.modal)api('day').then(r=>{if(r.contest!==state.contest&&state.view==='home'&&!state.modal)boot()}).catch(()=>{})}},15000);
+setInterval(()=>{if(!document.hidden&&state.view==='home'&&state.ready&&!OFFLINE){if(state.modal==='board'||!state.modal)refreshBoard().catch(()=>{})}},15000);
 function modal(id,title,html,wide=false){
  stopRoute();
  state.modal=id;panel.className=wide?'wide':'';panel.setAttribute('aria-label',title);
@@ -70,7 +84,7 @@ function guide(){
 }
 const mapCredit='<a class="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
 function plate(){
- const a=flightAirport(),s=state.view==='flight'?sim:initial(a);
+ const a=flightAirport(),s=state.view==='flight'?sim:dailyModel().initial(a);
  const opt=OFFLINE?'':'<label class="toggle">Street map on plate and GPS<input id="mapToggle" type="checkbox" '+(pref.map?'checked':'')+'></label><div id="credit" '+(!pref.map?'hidden':'')+'>'+mapCredit+'</div>';
  modal('plate','Approach map','<div class="plateTitle"><div><b>'+a.icao+' / '+esc(a.city)+'</b><p>'+esc(a.name)+'</p></div><b>RWY '+a.runway+'</b></div><div class="plateInfo"><span>COURSE <b>'+deg(a.heading)+'</b></span><span>FIELD <b>'+a.elevation+' ft</b></span><span>LANDING <b>'+a.length+' × '+a.width+' m</b></span></div>'+opt+'<div class="paper"><canvas id="plan"></canvas><canvas id="profile"></canvas></div><p class="note">Game chart only. Heights are above runway level. Built-in approaches use OurAirports runway geometry. Length runs from the modeled threshold to the far end. Simulated winds and terrain. Not for navigation.</p><div class="buttons"><a class="secondary" href="'+streetMap(a,s)+'" target="_blank" rel="noopener noreferrer">'+icon('MapPin',16)+'View location</a><button class="primary" data-act="'+(state.view==='flight'?'close':'fly')+'">'+(state.view==='flight'?'Resume':'Start flight')+'</button></div>',true);
  if(state.view==='home')exploreRoute(a);
@@ -106,11 +120,11 @@ function setupPilot(fly=false){
 }
 function boardHTML(){
  const {rows,total,tries,best,record}=state.board;
- return '<div class="personal">'+[['Tries today',tries??0],['Best today',best??'—'],['All-time best',record??'—']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
- '<div class="places"><span>'+(OFFLINE?'Device':'Daily')+' rank <b>'+rankText(state.board.dailyRank)+'</b></span>'+(OFFLINE?'':'<span>Global rank <b>'+rankText(state.board.globalRank)+'</b></span>')+'</div>'+
+ return '<div class="personal">'+[[state.rules==='classic'?'Starts here':'Tries today',tries??0],['Best today',best??'—'],[state.board.classic?'Pilots today':'All-time best',state.board.classic?total:record??'—']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
+ '<div class="places"><span>'+(OFFLINE?'Device':'Daily')+' rank <b>'+rankText(state.board.dailyRank)+'</b></span>'+(OFFLINE||state.board.classic?'':'<span>Global rank <b>'+rankText(state.board.globalRank)+'</b></span>')+'</div>'+
  '<div class="boardInfo"><b>'+state.a.iata+' · RWY '+state.a.runway+'</b><span>'+total+' pilot'+(total===1?'':'s')+'</span></div>'+
- (rows.length?'<div class="scoreRow caption"><span>Rank</span><span>Pilot / Country</span><span>Tries</span><span>Best</span></div>'+rows.map(r=>'<div class="scoreRow '+(r.me?'mine':'')+'"><b>'+r.rank+'</b><strong>'+esc(r.name)+(r.me?' <small>You</small>':'')+'<small class="nation">'+esc(countryLabel(r.country))+'</small></strong><span>'+ (r.tries??'—')+'</span><b>'+r.score+'</b></div>').join(''):'<div class="empty">'+icon('Trophy',40)+'<h3>Be first to land</h3><p>Complete today’s flight to set the first score.</p></div>')+
- '<p class="note">Only Daily Challenge starts count as tries. '+(OFFLINE?'Scores stay in this browser.':'Top 100 verified daily scores. Earlier scores win daily ties. Global rank compares each pilot’s all-time best. Equal best scores share a rank.')+'</p>';
+ (rows.length?'<div class="scoreRow caption"><span>Rank</span><span>Pilot / Country</span><span>'+(state.board.classic?'Gates':'Tries')+'</span><span>Best</span></div>'+rows.map(r=>'<div class="scoreRow '+(r.me?'mine':'')+'"><b>'+r.rank+'</b><strong>'+esc(r.name)+(r.me?' <small>You</small>':'')+'<small class="nation">'+esc(countryLabel(r.country))+'</small></strong><span>'+ (state.board.classic?r.gates+'/3':r.tries??'—')+'</span><b>'+r.score+'</b></div>').join(''):'<div class="empty">'+icon('Trophy',40)+'<h3>Be first to land</h3><p>Complete today’s flight to set the first score.</p></div>')+
+ '<p class="note">Only Daily Challenge starts count as tries. '+(state.rules==='classic'?'Shared classic rules. Starts are counted on this device. The server reports the top 100 daily scores only.':OFFLINE?'Scores stay in this browser.':'Top 100 verified daily scores. Earlier scores win daily ties. Global rank compares each pilot’s all-time best. Equal best scores share a rank.')+'</p>';
 }
 function board(){modal('board','Daily leaderboard','<p>'+titleDay(state.a.day)+'</p><section id="rankings">'+boardHTML()+'</section><button class="primary full" data-act="fly">Fly challenge</button>');refreshBoard().catch(()=>toast('Could not refresh standings.'))}
 function logBook(){
@@ -200,7 +214,7 @@ function act(id,el){
   case 'pause':return pause(true);
   case 'camera':return changeView();
   case 'close':return closeModal();
-  case 'resubmit':return recordOnline();
+  case 'resubmit':return recordOnline(pendingFlight);
  }
 }
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;Promise.resolve(act(el.dataset.act,el)).catch(err=>toast(err.message))});

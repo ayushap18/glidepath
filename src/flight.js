@@ -115,14 +115,27 @@ export function step(s,m,a){
 export function stats(s,a){
  return {points:s.points,end:s.end,sink:s.touch?.sink??null,offset:s.touch?+s.touch.offset.toFixed(1):null,touch:s.touch?Math.round(s.touch.z):null,stop:s.end==='Parked'?+(s.z-target(a)).toFixed(1):null,parts:s.parts,gates:s.gates.filter(g=>g.ok).length,seconds:Math.round(s.t/HZ)};
 }
+// Bump this when simulation, terminal conditions or scoring change.
+export const RULES='approach2';
 export function replay(a,controls){
+ return replayWith(a,controls,initial,step)
+}
+export function replayWith(a,controls,init,advance){
  if(!Array.isArray(controls)||controls.length===0||controls.length>HZ*135)throw Error('Invalid flight log.');
- const s=initial(a);
+ let ticks=0;
  for(const pair of controls){
-  if(!Array.isArray(pair)||pair.length!==2||!pair.every(Number.isInteger)||pair[0]<0||pair[0]>127||pair[1]<1||s.t+pair[1]>HZ*135)throw Error('Invalid control sequence.');
-  for(let i=0;i<pair[1];i++){if(s.end)throw Error('Extra input after landing.');step(s,pair[0],a)}
+  if(!Array.isArray(pair)||pair.length!==2||!pair.every(Number.isInteger)||pair[0]<0||pair[0]>127||pair[1]<1||ticks+pair[1]>HZ*135)throw Error('Invalid control sequence.');
+  ticks+=pair[1];
  }
- if(s.end!=='Parked')throw Error('The flight did not finish safely.');
+ const s=init(a);
+ for(const [mask,count] of controls){
+  for(let i=0;i<count;i++){
+   advance(s,mask,a);
+   if(s.end&&s.t<ticks)throw Error('Replay ended with “'+s.end+'” at tick '+s.t+' of '+ticks+'. The log continues for '+(ticks-s.t)+' more ticks.');
+  }
+ }
+ if(!s.end)throw Error('Log ended at tick '+s.t+' while still '+(s.touch?'rolling at '+s.gs.toFixed(2)+' m/s':'airborne')+'. No verified stop.');
+ if(s.end!=='Parked')throw Error('Replay ended with “'+s.end+'” at tick '+s.t+'. No verified stop.');
  return stats(s,a);
 }
 // A practice-only instructor uses the same flight controls as a human pilot.

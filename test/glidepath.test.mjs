@@ -144,3 +144,23 @@ test('modeled thresholds include the two displaced runway starts',()=>{
   assert(Math.abs(metres-(a.iata==='BOM'?482:650))<2);
  }
 });
+
+test('manual Delhi finish is atomic, bound to server rules and updates only a better best',async()=>{
+ const req=fixture(),ts=now+86400000;
+ const {cookie,contest,rules}=await req('day',{ts});
+ const start=()=>req('start',{cookie,ts,data:{contest,rules}});
+ const {token}=await start();
+ const data={token,contest,name:'Manual',rules,inputs:[[1,15],[0,1223],[8,68],[96,533]]};
+ const finish=overrides=>req('finish',{cookie,ts:ts+80000,data:{...data,...overrides}});
+ assert.equal((await finish({rules:'classic'})).code,409);
+ assert.match((await finish({inputs:[[0,50]]})).error,/airborne/);
+ assert.match((await finish({inputs:[...data.inputs,[96,1]]})).error,/Parked.*1839 of 1840/);
+ req.db.exec("CREATE TRIGGER fail_score BEFORE INSERT ON results BEGIN SELECT RAISE(ABORT,'score write failed'); END");
+ await assert.rejects(finish(),/score write failed/);
+ req.db.exec('DROP TRIGGER fail_score');
+ const ok=await finish();
+ assert.equal(ok.code,200);assert.equal(ok.verified.end,'Parked');
+ const board=await req('board',{cookie,ts});
+ assert.equal(board.best,ok.verified.points);assert.equal(board.dailyRank,1);assert.equal(board.total,1);
+ assert.equal((await finish()).code,409)
+});

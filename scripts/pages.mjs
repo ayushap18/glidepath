@@ -1,6 +1,7 @@
-import {mkdirSync, writeFileSync, copyFileSync} from 'node:fs';
-import {makePage} from './page.mjs';
+import {mkdirSync, writeFileSync, readFileSync} from 'node:fs';
+import {makePage,engine,classicEngine} from './page.mjs';
 mkdirSync('dist/pages', {recursive:true});
 writeFileSync('dist/pages/index.html',makePage(false));
-copyFileSync('server/pages.js','dist/pages/_worker.js');
+const worker=readFileSync('server/pages.js','utf8').replace(/^import .*$/gm,'');
+writeFileSync('dist/pages/_worker.js',[engine(),classicEngine(),worker].join('\n'));
 writeFileSync('dist/pages/_routes.json',JSON.stringify({version:1,include:['/api/*'],exclude:[]}));
