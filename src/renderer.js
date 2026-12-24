@@ -1,6 +1,7 @@
 // Camera 0 is a close three-quarter chase. Camera 1 stays parallel to the
 // runway to judge drift. Camera 2 looks over the nose along the aircraft heading.
 function flightLens(a,s,mode,w,h,zoom=1,orbit=0){
+ const type=aircraftFor(a),[span,tall,long]=type.scale,size=Math.max(span,long);
  const breeze=windAt(a,s.t,s.h);
  const nose=mode===2,yaw=s.yaw*RAD,bank=s.bank*RAD;
  const rollMetres=s.touch?Math.max(0,s.z-s.touch.z):0;
@@ -8,18 +9,18 @@ function flightLens(a,s,mode,w,h,zoom=1,orbit=0){
  const pitch=(s.touch?(1-settle*settle*(3-2*settle))*(2.2+5*s.stick):2.2+s.stick*5)*RAD;
  // Strut compression settles over the first metres of rollout.
  const compression=s.touch ? .22*bound((s.touch.sink??0)/400,0,1)*Math.exp(-rollMetres/10)*Math.sin(rollMetres*.34):0;
- const deck=4+1.63*Math.sin(pitch)-compression;
+ const deck=4*tall+1.63*long*Math.sin(pitch)-compression*tall;
  const focal=Math.min(w*1.19,Math.max(w*.84,h*.89));
- const distance=6.6+(focal/w)*48.3/zoom;
+ const distance=(6.6+(focal/w)*48.3/zoom)*size;
  const angle=mode===0?bound(.245*Math.min(1,.88*w/h+.245)+orbit,-1.46,1.46):0;
  const side=bound((Math.abs(angle)-.245)/1.13,0,1);
- const pivot=4*(1-side),back=distance-pivot;
+ const pivot=4*size*(1-side),back=distance-pivot;
  const horizon=nose?.415:bound(.326-.076*(w/h-1.78),.25,.326)+side*.147;
  const centre=bound(.571+.038*(w/h-1),.487,.632);
- const height=Math.min(12.8-6*side,Math.max(4.2,(centre-horizon)*h*distance/focal));
- const ex=s.x+(nose?14*Math.sin(yaw):back*Math.sin(angle)),
-  ey=s.h+deck+(nose?1.18+14*Math.sin(pitch):height),
-  ez=s.z+(nose?14*Math.cos(yaw):-pivot-back*Math.cos(angle));
+ const height=Math.min((12.8-6*side)*size,Math.max(4.2*size,(centre-horizon)*h*distance/focal));
+ const ex=s.x+(nose?14*long*Math.sin(yaw):back*Math.sin(angle)),
+  ey=s.h+deck+(nose?1.18*tall+14*long*Math.sin(pitch):height),
+  ez=s.z+(nose?14*long*Math.cos(yaw):-pivot-back*Math.cos(angle));
  const {sea,sand}=landscape(a);
  const lens=new Float32Array([
   ex,ey,ez,a.visibility||0,
@@ -30,13 +31,14 @@ function flightLens(a,s,mode,w,h,zoom=1,orbit=0){
   s.t/HZ,Number(a.light==='Day'),Number(a.light==='Night'),bound(rollMetres/31,0,1),
   w,h,nose?bank:0,nose?pitch-.034:0,
   sea,Number(sand),Number(!!a.storm),s.touch?s.z-s.touch.z:-1,
-  s.touch?.offset||0,s.touch?.z||0,s.touch?.sink||0,Number(nose)
+  s.touch?.offset||0,s.touch?.z||0,s.touch?.sink||0,Number(nose),
+  span,tall,long,type.engines
  ]);
  if(mode===3||mode===4){
   // Track from a low dolly or pan from a fixed camera beside touchdown.
-  const fixed=mode===4,dx=fixed?-76-s.x:53,dz=fixed?(s.focusZ??s.touch?.z??350)+22-s.z:10+orbit*25;
-  const distance=Math.hypot(dx,dz),height=fixed?2.6:s.h+6.5;
-  const tele=Math.min(w/58,h/33)*distance*zoom;
+  const fixed=mode===4,dx=fixed?-76*size-s.x:53*size,dz=fixed?(s.focusZ??s.touch?.z??350)+22*size-s.z:(10+orbit*25)*size;
+  const distance=Math.hypot(dx,dz),height=fixed?2.6*size:s.h+6.5*size;
+  const tele=Math.min(w/58,h/33)*distance*zoom/size;
   lens[0]=s.x+dx;lens[1]=height;lens[2]=s.z+dz;
   lens[4]=2*tele/w;lens[5]=2*tele/h;lens[6]=-.06;
   lens[7]=Math.atan2(-dx,-dz);lens[27]=Math.atan2(s.h+deck-height,distance);

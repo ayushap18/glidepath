@@ -157,7 +157,7 @@ function makeCanvasScene(a){
   }
   if(!view){
    if(s.h<68){c.globalAlpha=.45*(1-s.h/68);poly([[ax-18,0,az-4],[ax,0,az+5],[ax+18,0,az-4],[ax,0,az-2],[ax,0,az-17]],'#050c15');c.globalAlpha=1}
-   drawJet(c,P,s,ax,ay,az,bank,yaw,day);
+   drawJet(c,P,s,ax,ay,az,bank,yaw,day,aircraftFor(a));
   }else{
    const px=cx+Math.sin(yaw)*F,py=cy-bound(s.vs/s.gs,-.12,.12)*F;
    c.save();c.translate(px,py);c.rotate(bank);line(c,-54,0,-13,0,'#fff',2);line(c,13,0,54,0,'#fff',2);dot(c,0,0,3,'#ff8849');c.restore();
@@ -169,7 +169,7 @@ function makeCanvasScene(a){
  };
 }
 
-function drawJet(c,P,s,x,y,z,roll,yaw,day){
+function drawJet(c,P,s,x,y,z,roll,yaw,day,type){
  const pitch=RAD*(s.touch?0:2.2+s.stick*5);
  function point([u,v,w]){
   const r=u*Math.cos(roll)+v*Math.sin(roll),h=v*Math.cos(roll)-u*Math.sin(roll);
@@ -192,6 +192,13 @@ function drawJet(c,P,s,x,y,z,roll,yaw,day){
  const metal=['#8999ac','#afbdce','#e7eaf1','#feefe0','#fffff2','#e5e9ed','#b1bdd0','#7c889a','#516072','#394457','#263040','#192335','#1b2430','#293240','#35475e','#5d6b81'];
  for(const side of [-1,1]){
   const wing=(points,col,b)=>face(points.map(([u,v,w])=>[u*side,v,w]),col,b);
+  if(type.engines===1){
+   wing([[0,1.9,4],[18,2,4],[18,2,-2],[0,1.9,-2]],silver,'#677789');
+   wing([[1,-1,2],[10,2,2],[10,2,1.5],[1,-1,1.5]],silver);
+   wing([[1,-.6,1],[3,-2.8,1],[3,-2.8,.3],[1,-.6,.3]],'#384756');
+   continue
+  }
+  if(type.engines===4)tube(side*11,-1.15,[[.6,1],[-2,1.11],[-4,.82]],metal);
   tube(side*5.5,-1.55,[[5.7,1.13],[5,1.26],[2.4,1.23],[.7,1]],metal);
   const eng=point([side*5.5,-1.55,.63]),rad=Math.abs(point([side*5.5,-.55,.63])[1]-eng[1]);dot(c,...eng,rad,'#738294');dot(c,...eng,rad*.88,'#172436');dot(c,...eng,rad*.52,'#303d50');dot(c,...eng,rad*.29,'#101923');
   wing([[.5,.1,5],[6,.15,2.6],[17.8,1,-6.4],[17.8,.9,-8],[6,-.5,-3],[.6,-.4,-3.2]],silver,'#677789');

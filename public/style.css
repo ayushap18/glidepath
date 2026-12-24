@@ -287,3 +287,11 @@ dialog.movie{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh
  .movie h2 span{display:block;margin-top:4px}
  .filmTrack{margin:4px 0}
 }
+
+.fleetCard{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border-radius:9px;border:1px solid #ffffff22;background:#ffffff20;overflow:hidden;margin:10px 0 14px}
+.fleetCard span{padding:10px 12px;font:500 10px Mono;text-transform:uppercase;letter-spacing:.06em;color:#bcc9d3;background:#101317}
+.fleetCard strong{display:block;font:600 16px Geist;color:var(--teal);margin-top:3px;text-transform:none;letter-spacing:0}
+.inspectFoot .fleetCard{max-width:360px}
+#fleetSelect{display:block;pointer-events:auto;cursor:pointer;width:min(360px,100%);font:600 clamp(19px,2vw,28px) Geist;background:#0a1016e8;border:1px solid #ffffff45;border-radius:10px;padding:7px 12px;margin-top:6px;height:auto}
+@media(max-height:580px){.inspectFoot .fleetCard,.inspectFoot small{display:none}#fleetSelect{width:218px}.inspectFoot #orbitTip{display:none}}
+@media(max-width:500px){.fleetCard span{padding:7px}.inspectFoot .buttons{position:static}.inspectFoot .fleetCard strong{font-size:13px}}

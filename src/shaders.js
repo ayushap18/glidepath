@@ -3,7 +3,7 @@
 const flightHeader=`#version 300 es
 precision highp float;
 precision highp int;
-uniform vec4 U[9];
+uniform vec4 U[10];
 uniform int pass;
 #define eye U[0].xyz
 #define lens U[1]
@@ -72,6 +72,12 @@ void main(){
    p.y+=sin(lift)*lengthAlong;p.z+=(1.-cos(lift))*lengthAlong;
    normalV=vec3(0.,cos(lift),sin(lift));
   }
+  if(kind==21&&pass!=6){
+   p.xy=turn(clockTime*44.)*(p.xy+vec2(0.,.5))-vec2(0.,.5);
+  }
+  if(pass==6&&U[9].w==1.){p.y=2.25;p.z=3.5;}
+  p*=U[9].xyz;
+  normalV/=U[9].xyz;
   p=place(p)+origin;
   normalV=place(normalV);
   if(pass==7){
@@ -262,6 +268,15 @@ vec3 aircraft(vec3 v){
   panel+=.073*bar(tick(z,1.42),.016,aa);
   panel+=.145*bar(z+18.2,.039,aa);
   paint*=1.-.23*exp(-sq((y-.63)*1.11)-sq((z+15.56)*.38));
+ }else if(kind==20){
+  if(y<-.63)paint=ink;
+  if(abs(y+.51)<.12)paint=orange;
+  if(y>.24&&y<1.52&&z>-.7&&z<10.-y&&abs(z-4.)>.23)paint=ink;
+  vec2 uv=vec2(.5+sign(local.x)*(z+5.6)/8.4,(1.04-y)/.94);
+  if(all(greaterThan(uv,vec2(0)))&&all(lessThan(uv,vec2(1))))
+   paint=mix(paint,ink,texture(nameplate,uv).a);
+ }else if(kind==22){
+  if(abs(y-2.12)<.16&&tick(z,.61)<.136)paint=ink;
  }else if(kind==2){
   float stripe=y+.43*(z+15.);
   paint=mix(ink,orange,smoothstep(2.63,2.69,stripe));
@@ -349,7 +364,7 @@ void main(){
   if(pass==3&&U[0].w>0.)light*=exp(-1.6*dist/U[0].w);
   vec3 bulb=base;
   if(pass==3&&kind>=3){
-   float error=origin.y-4.-max(0.,265.-origin.z)*.052408;
+   float error=origin.y-4.*U[9].y-max(0.,265.-origin.z)*.052408;
    bulb=error>(float(kind)-4.5)*3.5?vec3(1.,.944,.891):vec3(1.,.035,.006);
   }
   float core=exp(-d*102.);
@@ -376,7 +391,7 @@ void main(){
   if(pass<=1)ray=normalize(world);
   float age=roll/70.;
   for(int i=-1;i<=1;i+=2){
-   vec3 plume=vec3(U[8].x+float(i)*3.7, .47+age*1.8,U[8].y-2.+roll*.14)-eye;
+   vec3 plume=vec3(U[8].x+float(i)*3.7*U[9].x, .47+age*1.8,U[8].y-2.+roll*.14)-eye;
    float along=dot(plume,ray);
    if(along>0.&&(pass==0||dist>along)){
     vec3 delta=(plume-ray*along)/vec3(.68+age*2.,.54+age*1.6,2.+age*4.);

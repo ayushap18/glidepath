@@ -8,7 +8,7 @@ function filmFrames(film){
  const frames=[{...s}];
  let touch=-1;
  for(const [mask,count] of controls){
-  if(!Number.isInteger(mask)||mask<0||mask>127||!Number.isInteger(count)||count<1||frames.length+count>135*HZ+1)throw Error('Invalid recording.');
+  if(!Number.isInteger(mask)||mask<0||mask>127||!Number.isInteger(count)||count<1||frames.length+count>flightLimit(a)*HZ+1)throw Error('Invalid recording.');
   for(let i=0;i<count;i++){
    if(s.end)throw Error('Recording does not match the flight.');
    step(s,mask,a);
@@ -39,7 +39,7 @@ function cinema(film){
  const marker=touch<0?last:touch,scene=makeScene(a);
  const movie=document.createElement('dialog');
  movie.className='movie';movie.setAttribute('aria-label','Cinematic flight replay');
- movie.innerHTML='<canvas aria-label="Flight playback"></canvas><header><div><small>GLIDEPATH &nbsp; / &nbsp; '+(film.demo?'INSTRUCTOR DEMO':'FLIGHT REPLAY')+'</small><h2>'+esc(a.city)+' <span> / '+esc(a.icao)+' · RWY '+esc(a.runway)+'</span></h2></div><button id="filmExit">Close ✕</button></header>'+
+ movie.innerHTML='<canvas aria-label="Flight playback"></canvas><header><div><small>GLIDEPATH &nbsp; / &nbsp; '+(film.demo?'INSTRUCTOR DEMO':'FLIGHT REPLAY')+'</small><h2>'+esc(a.city)+' <span> / '+aircraftFor(a).code+' · '+esc(a.icao)+' · RWY '+esc(a.runway)+'</span></h2></div><button id="filmExit">Close ✕</button></header>'+
  '<footer><div class="filmInfo"><b></b><output></output></div><div class="filmTrack"><i></i><input type="range" aria-label="Replay timeline" min="0" max="'+last+'" step="1"></div><div class="filmTools"><button id="filmPlay">Pause</button><button id="filmJump">'+(touch<0?'Final seconds':'Touchdown')+'</button><select aria-label="Camera" id="filmCam"><option value="auto">Director</option><option value="3">Tracking</option><option value="4">Runway</option><option value="0">Chase</option><option value="1">Centreline</option><option value="2">Cockpit</option></select><select aria-label="Playback speed" id="filmRate"><option value="auto">Auto speed</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><time></time></div></footer>';
  document.body.append(movie);movie.showModal();
  const el=q=>movie.querySelector(q),bar=el('input'),play=el('#filmPlay'),cam=el('#filmCam'),rate=el('#filmRate');

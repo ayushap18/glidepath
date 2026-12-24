@@ -22,7 +22,7 @@ function flightAirport(){
  return state.a
 }
 function practiceFlight(mode,form,day){
- const a={...practiceAirports.find(x=>x.iata===form.airport),day,mode,guide:true};
+ const a={...practiceAirports.find(x=>x.iata===form.airport),day,mode,guide:true,aircraft:fleet.find(f=>f.code===form.aircraft)?.code||fleet[0].code};
  if(!a.icao||!flightModes[mode])throw Error('Choose a runway and flight mode.');
  if(mode==='training')return {...a,light:'Day',wind:a.heading,speed:4,drill:form.drill};
  if(mode==='extreme'){
@@ -36,14 +36,19 @@ function practiceFlight(mode,form,day){
  }
  return a
 }
-function practiceMenu(mode){
+function fleetStats(f){
+ return [['Approach',f.ref+' kt'],['Flare',Math.round(f.flare/.3048)+' ft'],['Engines',f.engines===1?'1 prop':f.engines+' jets']].map(([label,value])=>'<span>'+label+'<strong>'+value+'</strong></span>').join('')
+}
+function practiceMenu(mode,choice){
  const [name,glyph,,color]=flightModes[mode];
- const saved=load('setup-'+mode,{});
+ const saved={...load('setup-'+mode,{})};
+ if(choice)saved.aircraft=choice;
  const airport=practiceAirports.find(a=>a.iata===(saved.airport||state.a.iata))||airports[0];
  const options=(label,key,values,def)=>'<label>'+label+'<select name="'+key+'">'+values.map(([v,t])=>'<option value="'+v+'" '+(String(saved[key]??def)===String(v)?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
  const number=(label,key,max,def)=>'<label>'+label+'<input type="number" required min="0" max="'+max+'" name="'+key+'" value="'+esc(saved[key]??def)+'"></label>';
  const toggle=(label,key,def)=>'<label class="toggle">'+label+'<input type="checkbox" name="'+key+'" '+((saved[key]??def)?'checked':'')+'></label>';
- let fields=options('Airport and runway','airport',practiceAirports.map(a=>[a.iata,a.city+' · '+a.iata+' / RWY '+a.runway]),airport.iata);
+ let fields=options('Aircraft','aircraft',fleet.map(f=>[f.code,f.name+' · '+f.level]),load('fleetChoice','A320'))+
+ '<div class="fleetCard" id="fleetSpecs"></div>'+options('Airport and runway','airport',practiceAirports.map(a=>[a.iata,a.city+' · '+a.iata+' / RWY '+a.runway]),airport.iata);
  if(mode==='training'||mode==='extreme'){
   const training=mode==='training';
   fields+=options(training?'Lesson':'Weather preset',training?'drill':'storm',Object.entries(training?drills:storms).map(([k,v])=>[k,v[0]]),training?'steer':'squall')
@@ -91,14 +96,16 @@ function practiceMenu(mode){
  }
  function update(){
   const a=configured();
-  const detail=a.drill?drills[a.drill][1]:a.storm?'Heavy rain and shifting crosswinds. Watch the drift indicator and reduce your sink rate before touchdown.':'Line up on course '+deg(a.heading)+' at 138 kt. Flare at 12 ft and stop at '+target(a)+' m.';
+  const f=aircraftFor(a),flare=Math.round(f.flare/.3048);
+  $('#fleetSpecs').innerHTML=fleetStats(f);
+  const detail=a.drill?drills[a.drill][1].replace('12 ft',flare+' ft'):a.storm?'Heavy rain and shifting crosswinds. Watch the drift indicator and reduce your sink rate before touchdown.':'Line up on course '+deg(a.heading)+'. Aim for the white blocks and stop at '+target(a)+' m.';
   $('#modeBrief').innerHTML='<b>'+a.icao+' · '+a.light+' · '+deg(a.wind)+' / '+a.speed+' kt'+(a.visibility?' · '+a.visibility+' m visibility':'')+'</b><p>'+detail+'</p>'
  }
  form.oninput=update;update();
  form.onsubmit=e=>{
   e.preventDefault();const data=read();
   const a=configured();
-  save('setup-'+mode,data);state.practice=a;start(false)
+  save('fleetChoice',a.aircraft);save('setup-'+mode,data);state.practice=a;start(false)
  }
 }
 function lessonMask(a,s,input){
@@ -117,5 +124,5 @@ function lessonCue(a,s,cue){
  if(cue&&s.h<14)return cue;
  const error=s.h-pathHeight(s.z);
  if(Math.abs(error)>2)return error>0?'↑ Lower nose · High on path':'↓ Raise nose · Low on path';
- return cue||'On path · Hold 138 kt'
+ return cue||'On path · Hold '+aircraftFor(a).ref+' kt'
 }

@@ -42,7 +42,9 @@ function flightMesh(){
  }
  return {vertex,quad,box,lathe,done:()=>new Float32Array(buffer)}
 }
-function airliner(){
+function airliner(a){
+ const type=aircraftFor(a);
+ if(type.engines===1)return trainerMesh();
  const m=flightMesh(),{box,lathe,quad}=m;
  const white=[.945,.96,.982],foil=[.71,.77,.82],titanium=[.38,.425,.475],
    rubber=[.083,.09,.102],black=[.018,.025,.036],ink=[.044,.10,.19],orange=[1,.278,.065];
@@ -54,6 +56,10 @@ function airliner(){
  lathe(0,.93,[[-19.41,.214],[-19.3,.26]],titanium,6);
  lathe(0,.93,[[-19.42,0],[-19.415,.192]],black);
  lathe(0,-1.16,[[-6.4,.61],[-4.1,1.04],[-.4,1.2],[2.7,1.03],[4,.75]],ink);
+ if(type.engines===4){
+  const aft=type.code==='B747'?2:-11;
+  lathe(0,1.18,[[aft-2,.35],[aft,1.25],[aft+2,1.51],[11.8,1.51],[14.2,1.24],[16,.4]],white,22,36)
+ }
  // A tapered vertical stabilizer. The rudder, inlay and emblem are in fin coordinates.
  const fin=[[-18.26,-7.8,1.45,.24],[-18.39,-10.88,2.28,.24],[-18.55,-11.9,2.85,.215],
   [-18.95,-16.12,8.08,.09],[-18.93,-16.32,8.22,.064]];
@@ -99,7 +105,9 @@ function airliner(){
    lathe(x*side,h,[[z-.62,.035],[z-.21,.135],[z+.42,.195],[z+1.6,.18],[z+2.3,.05]],white,0,12)
   }
   const tip=[[17.32,.77,-4.14,-6.85],[17.63,.97,-4.37,-6.9],[17.88,1.42,-4.76,-6.98],[18.44,3.03,-6.03,-7.29],[18.49,3.11,-6.17,-7.3]];
-  for(let i=1;i<tip.length;i++){
+  if(type.code==='B777')quad([side*17.32,.77,-4.14],[side*17.32,.77,-6.85],[side*18.85,1,-7],[side*18.85,1,-6],white);
+  if(type.code==='B738')quad([side*17.32,.77,-4.14],[side*17.32,.77,-6.85],[side*18.5,-.6,-7],[side*18.5,-.6,-6],orange,7);
+  for(let i=1;type.code!=='B777'&&i<tip.length;i++){
    const edge=([x,h,f,b])=>[[side*x,h,b],[side*x,h,f]];
    const [a,b]=edge(tip[i-1]),[c,d]=edge(tip[i]);quad(a,b,d,c,orange,7);
   }
@@ -113,6 +121,13 @@ function airliner(){
   lathe(ex,ey,[[-2.69,.53],[-2.37,.6],[-1.91,.71]],titanium,6);
   lathe(ex,ey,[[-2.71,0],[-2.7,.49]],black);
   lathe(ex,ey,[[-3.03,.042],[-2.69,.28]],titanium,6);
+  if(type.engines===4){
+   const outer=side*11.3;
+   box(outer,-.51,-1.37,.34,1.57,3.5,foil);
+   lathe(outer,-1.43,[[-4.5,.59],[-3.5,.94],[-1.3,1.14],[.5,1.1]],white,8,36);
+   lathe(outer,-1.43,[[.5,1.1],[.68,1.03],[.7,.94]],foil,6,36);
+   lathe(outer,-1.43,[[.69,.94],[.67,.01]],black,0,36)
+  }
   // Main gear oleos, braces and paired tyres with inset metal hubs.
   const gx=side*3.65;
   box(gx,-2.08,-1.6,.245,2.85,.31,foil,6);
@@ -125,6 +140,10 @@ function airliner(){
    ring([[-.375,.01],[-.37,.51],[.37,.51],[.375,.01]],foil,6);
   }
   for(const d of [-.27,.27])tyre(gx+d,-3.43,-1.63,.57);
+  if(type.scale[2]>1.5){
+   box(gx,-3.37,-1.63,.35,.24,2.42,titanium);
+   for(const dz of [-1.18,1.18])for(const d of [-.27,.27])tyre(gx+d,-3.43,-1.63+dz,.57)
+  }
   tyre(side*.159,-3.62,12.92,.38);
  }
  box(0,-2.58,12.92,.20,2.17,.2,foil);
@@ -134,7 +153,8 @@ function airliner(){
 
 // Pilot-space windscreen. Frame coordinates are given on a reference lens at z=1.
 // Rubber seals, aluminium struts and the glareshield have separate depth profiles.
-function windshieldMesh(){
+function windshieldMesh(a){
+ const f=aircraftFor(a);
  const m=flightMesh(),black=[.052,.069,.088],coal=[.089,.116,.146],slate=[.225,.267,.31],silver=[.42,.463,.51];
  const pt=(x,y,z)=>[x*z,y*z,z];
  const patch=(a,b,c,d,color)=>m.quad(pt(...a),pt(...b),pt(...c),pt(...d),color);
@@ -143,6 +163,10 @@ function windshieldMesh(){
    const pos=(t,r,z)=>[k*(x+(u-x)*t+r),1.12-2.22*t,z+.56*t];
    patch(pos(0,0,depth),pos(0,d,depth-.03),pos(1,d,depth-.03),pos(1,0,depth),col)
   };
+  const post=f.code.startsWith('A')?.014:f.engines===1?0:.026;
+  if(post)strip(0,0,post,.64,black);
+  if(f.engines===1)strip(.53,.89,.044,.65,coal);
+  if(f.engines===4)patch([0,1,.6],[k*.85,1,.6],[k*.85,.65,.61],[0,.78,.61],slate);
   // Outer frame, gasket, bevel, inner lip and trim.
   strip(.676,.89,.151,.772,black);
   strip(.691,.907,.127,.731,slate);
@@ -166,5 +190,26 @@ function windshieldMesh(){
    patch([x*k,y,.79],[(x+.009)*k,y,.79],[(x+.013)*k,y-.059,.76],[(x+.004)*k,y-.059,.76],black)
   }
  }
+ return m.done()
+}
+
+// High wing trainer in the same local frame as the jets. Scale is applied in the vertex shader.
+function trainerMesh(){
+ const m=flightMesh(),{lathe,box,quad}=m;
+ const white=[.94,.96,.98],dark=[.035,.083,.15],tip=[1,.29,.06];
+ lathe(0,0,[[-19,.18,1],[-16,.49,1],[-6,1.46,.45],[-1,2.02],[6,2],[9,1.67,-.2],[11,1.31,-.48],[16,1.18,-.5],[16.6,.1,-.5]],white,20);
+ quad([0,1,-18],[0,6.8,-19],[0,6.6,-16],[0,1,-11],tip,2);
+ for(const k of [-1,1]){
+  box(k*9,2.04,3.5,18,.41,6.6,white);
+  box(k*17.9,2.04,3.5,.5,.46,6.65,tip);
+  box(k*3.7,1,-15.7,7.5,.22,4,white);
+  quad([k*1,-.84,4],[k*10,2,4],[k*10,2,4.45],[k*1,-.84,4.45],white);
+  quad([k*.7,-1,1],[k*3.4,-3.5,.9],[k*3.4,-3.5,1.45],[k*.7,-1,2],dark);
+  lathe(1.2,-3.4,[[k*3.1,.53],[k*3.4,.60],[k*3.7,.53]],dark,0,16,true);
+ }
+ box(0,-2.39,12,.24,2.3,.32,white);
+ lathe(12,-3.5,[[-.24,.45],[0,.5],[.24,.45]],dark,0,16,true);
+ lathe(0,-.5,[[16,.68],[17.8,.05]],tip);
+ box(0,-.5,16.75,.4,5.9,.13,dark,21);
  return m.done()
 }

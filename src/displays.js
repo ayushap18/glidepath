@@ -108,7 +108,7 @@ function paintPFD(c,w,h,a,s){
    line(c,X,y,X+(right?-8:8),y,'#bad0df',1.4);
    if(Math.abs(cy-y)>19)label(v,x+tape/2,y,sz,'#c4d7e1','center',tape-13)
   }
-  if(!right&&!s.touch)line(c,tape-2,cy+(value-145)*step/inc,tape-2,cy+(value-135)*step/inc,aqua,4);
+  if(!right&&!s.touch)line(c,tape-2,cy+(value-aircraftFor(a).ref-5)*step/inc,tape-2,cy+(value-aircraftFor(a).ref+5)*step/inc,aqua,4);
   rect(x,0,tape,18,0,'#1a1a1a');
   label(!right&&s.touch?'GS KT':unit,x+tape/2,10,sz-1,zinc,'center',tape-3);
   rect(x+1,cy-14,tape-2,28,3,'#080808','#98c0d1');
@@ -125,7 +125,7 @@ function paintPFD(c,w,h,a,s){
  rect(cx-27,0,54,19,3,'#101010e6');label(deg(a.heading+s.yaw),cx,10,sz+1,ice,'center');
  c.restore();
  rect(0,field,w,h-field,0,'#0d0d0d');
- const remain=target(a)-s.z-s.gs*s.gs/7.38+s.gs/60;
+ const remain=target(a)-s.z-s.gs*s.gs/(2*aircraftFor(a).brake)+s.gs/60;
  const status=s.touch?Math.abs(Math.round(remain))+' m '+(remain>0?'short':'long'):Math.abs(slope)<5?'ON PATH':Math.round(Math.abs(slope))+' ft '+(slope>0?'high':'low');
  label(s.touch?'STOP':Math.round(s.vs*19.685)*10+' fpm',8,h-13,sz+1,ice,'left',w*.44);
  label(status,w-8,h-13,sz+1,Math.abs(s.touch?remain:slope)<5?aqua:gold,'right',w*.48)
@@ -170,7 +170,7 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
   }
   const gap=sw>=320?7:4,small=sw<270||sh<133,upper=sh>151?31:0;
   if(upper){
-   label(demo?'INSTRUCTOR':'FLIGHT CONTROLS',r+6,b+12,11,'#d2dbe1','left',sw*.48);
+   label(demo?'INSTRUCTOR':a.mode?aircraftFor(a).code+' / '+aircraftFor(a).ref+' KT':'FLIGHT CONTROLS',r+6,b+12,11,'#d2dbe1','left',sw*.48);
    label('PWR '+Math.round(s.thrust)+'%',r+sw-5,b+12,13,aqua,'right')
   }
   const Y=b+upper,D=sh-upper;

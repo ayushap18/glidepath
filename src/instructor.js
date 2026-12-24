@@ -29,24 +29,24 @@ function beginInstruction(s){
  stopVoice();
  voiceSession={height:s.h/.3048,next:0,said:new Set()}
 }
-function instruct(s,cue){
+function instruct(s,cue,{ref=138,flare=3.75}={}){
  const v=voiceSession,ft=s.h/.3048,previous=v.height;
  v.height=ft;
  if(!pref.audio||pref.voice===false||!voiceBuffer||paused||demonstration||s.end)return;
  let key;
  if(s.touch){
   if(cue==='Brake now')key='brake'
- }else if(s.h<=4.3)key='flare';
+ }else if(s.h<=flare+.55)key='flare';
  else{
   key=[50,100,200,500].find(n=>previous>n&&ft<=n);
   if(!key&&s.t>=v.next&&ft>65){
    const error=s.h-pathHeight(s.z);
-   if(s.v<128)key='add';
-   else if(s.v>149)key='reduce';
+   if(s.v<ref-10)key='add';
+   else if(s.v>ref+11)key='reduce';
    else if(error>12)key='high';
    else if(error< -12)key='low';
    else if(Math.abs(s.x)>25||s.t<HZ*2)key='line';
-   else if(Math.abs(s.v-138)>8)key='speed';
+   else if(ref===138&&Math.abs(s.v-ref)>8)key='speed';
    if(key){speakCue(key);v.next=s.t+6*HZ}
    return
   }

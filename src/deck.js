@@ -247,7 +247,7 @@ function drawDeck(c,w,h,a,board,log,pilot,ready,accelerated,external=false){
   txt(name,X+32,uy+17,12,ice,580,'left',false,size-39);
   hit(id,title,X,uy,size,34)
  };
- previewKey('hangar','3D view','Move',ux,100,'Inspect aircraft in 3D');
+ previewKey('hangar','Fleet','Move',ux,100,'Fleet · Inspect aircraft in 3D');
  previewKey('viewpoint',external?'Cockpit':'Exterior','Camera',ux-116,108,external?'Cockpit view':'Exterior view');
  if(external&&accelerated&&previewWidth>395)label('DRAG TO ORBIT',vx+24,uy+17,11,ice);
  const cols=small?2:4,mGap=small?10:gap,modeW=(width-(cols-1)*mGap)/cols;
@@ -371,13 +371,15 @@ function stopInspection(){
  if(!inspection)return;
  cancelAnimationFrame(inspection.frame);inspection.scene.release();inspection=null
 }
-function inspectAircraft(){
+function inspectAircraft(code=load('fleetChoice','A320')){
  if(!state.ready)return toast('Reconnect first.');
  stopInspection();
  state.view='hangar';state.modal='';
- const a=state.a;
- root.innerHTML='<main class="showroom"><canvas id="inspection" aria-label="3D aircraft preview"></canvas><div class="inspectHead"><button class="secondary" data-act="home">'+icon('ChevronLeft')+'Flight deck</button><button class="primary" data-act="fly">'+icon('Play',17)+'Start flight</button></div>'+
- '<div class="inspectFoot"><small>'+a.iata+' / RWY '+a.runway+'</small><h2>'+esc(a.city)+'</h2><p id="orbitTip">Drag to orbit · Scroll to zoom</p><div class="buttons">'+btn('less','Zoom out','Minus')+btn('spin','Toggle rotation','Pause')+btn('more','Zoom in','Plus')+'</div></div></main>';
+ const f=aircraftFor({mode:'free',aircraft:code});
+ const a={...state.a,mode:'free',aircraft:f.code};
+ root.innerHTML='<main class="showroom"><canvas id="inspection" aria-label="3D aircraft preview"></canvas><div class="inspectHead"><button class="secondary" data-act="home">'+icon('ChevronLeft')+'Flight deck</button><button class="primary" data-act="fleetFly">'+icon('Play',17)+'Free Flight</button></div>'+
+ '<div class="inspectFoot"><small>SKYLINE &nbsp; / &nbsp; '+f.level.toUpperCase()+' &nbsp; / &nbsp; PRACTICE</small><select aria-label="Select aircraft" id="fleetSelect">'+fleet.map(item=>'<option value="'+item.code+'" '+(item===f?'selected':'')+'>'+item.name+'</option>').join('')+'</select><div class="fleetCard">'+fleetStats(f)+'</div><p id="orbitTip">Drag to orbit · Scroll to zoom</p><div class="buttons">'+btn('less','Zoom out','Minus')+btn('spin','Toggle rotation','Pause')+btn('more','Zoom in','Plus')+'</div></div></main>';
+ $('#fleetSelect').onchange=e=>{inspectAircraft(e.target.value);$('#fleetSelect').focus()};
  const s=initial(a),canvas=$('#inspection'),reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  s.z=-520;s.h=pathHeight(s.z);s.x=0;s.yaw=3;s.bank=-4;
  const model=inspection={scene:makeScene(a),zoom:1,angle:.46,drag:null,spin:!reduced,time:0,frame:0,dirty:true};

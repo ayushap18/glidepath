@@ -39,7 +39,19 @@ export function position(a,x,z){
  return [a.lat+(along*Math.cos(th)-x*Math.sin(th))/111320,((a.lon+(along*Math.sin(th)+x*Math.cos(th))/(111320*Math.cos(a.lat*RAD))+540)%360)-180];
 }
 export const pathHeight=z=>Math.max(0,(265-z)*Math.tan(3*RAD));
-export const target=a=>Math.round(Math.min(0.76*a.length,1230+a.length*.05)/10)*10;
+// Game balance presets only. Ranked schedules never supply a practice mode.
+export const fleet=[
+ // code, name, handling level, engines, reference kt, roll response, braking, flare m, visual scale
+ ['A320','Airbus A320','Intermediate',2,138,1,3.69,3.75,[1,1,1]],
+ ['C172','Cessna 172','Beginner',1,68,1.23,2.42,1.72,[.30,.32,.22]],
+ ['B738','Boeing 737-800','Intermediate',2,142,1.06,3.65,3.85,[.98,.94,1.045]],
+ ['B777','Boeing 777','Advanced',2,147,.84,3.48,4.1,[1.78,1.55,1.93]],
+ ['B747','Boeing 747','Expert',4,152,.72,3.36,4.4,[1.81,1.71,1.87]],
+ ['A380','Airbus A380','Extreme',4,145,.64,3.19,4.35,[2.18,1.91,1.91]]
+].map(([code,name,level,engines,ref,response,brake,flare,scale])=>({code,name,level,engines,ref,response,brake,flare,scale}));
+export const aircraftFor=a=>a?.mode&&a.aircraft?fleet.find(f=>f.code===a.aircraft)||fleet[0]:fleet[0];
+export const flightLimit=a=>aircraftFor(a).engines===1?360:135;
+export const target=a=>aircraftFor(a).engines===1?650:Math.round(Math.min(0.76*a.length,1230+a.length*.05+(aircraftFor(a).scale[2]>1.5?310:0))/10)*10;
 // Deterministic wind in runway axes. Gusts vary with altitude, time and field.
 export function windAt(a,t,h){
  const phase=a.lon*.17,sec=t*STEP,low=bound(1-h/130,0,1);
@@ -53,12 +65,14 @@ export function windAt(a,t,h){
 export function initial(a){
  const {cross,head}=windAt(a,0,pathHeight(START));
  const x=(cross>0?-1:1)*(24+Math.abs(cross)*1.8);
- return {x,z:START,h:pathHeight(START)+8,v:142,thrust:46,t:0,yaw:0,bank:0,stick:0,vs:-3.65,dx:cross,gs:142*.51444-head,cross,head,wind:cross,gates:[],touch:null,end:'',points:0,parts:[],braking:false};
+ const {ref,engines}=aircraftFor(a),v=ref+(engines===1?2:4);
+ return {x,z:START,h:pathHeight(START)+8,v,thrust:46,t:0,yaw:0,bank:0,stick:0,vs:engines===1?-1.8:-3.65,dx:cross,gs:v*.51444-head,cross,head,wind:cross,gates:[],touch:null,end:'',points:0,parts:[],braking:false};
 }
 // Bitmask: left/right bank, nose down/up, power up/down, wheel brakes.
 export const keys={ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8,KeyW:16,KeyS:32,Space:64};
 export function step(s,m,a){
  if(s.end)return;
+ const {ref,response,brake,engines}=aircraftFor(a),light=engines===1;
  const btn=b=>Number(Boolean(m&b)),turn=btn(2)-btn(1),pitch=btn(8)-btn(4);
  s.t++;const sec=s.t*STEP;
  const gust=windAt(a,s.t,s.h);
@@ -68,22 +82,22 @@ export function step(s,m,a){
  s.braking=!!(m&64)&&!!s.touch;
  if(!s.touch){
 
-  s.bank=blend(s.bank,turn*23,2.5);
-  s.stick=blend(s.stick,pitch,3.2);
-  s.v+=STEP*((s.thrust-46)*.095-(s.v-138)*.043-s.stick*2);
+  s.bank=blend(s.bank,turn*23,2.5*response);
+  s.stick=blend(s.stick,pitch,3.2*response);
+  s.v+=STEP*((s.thrust-46)*.095-(s.v-ref)*.043-s.stick*(light?1:2));
   const v=s.v*.51444;
   s.yaw=bound(s.yaw+STEP*(9.81*Math.tan(s.bank*RAD)/Math.max(40,v)/RAD),-32,32);
   s.dx=Math.sin(s.yaw*RAD)*v+s.wind;s.gs=Math.max(25,Math.cos(s.yaw*RAD)*v-s.head);
   // Air-relative sink, not ground-speed glide lock. Pitch exchanges speed for height.
   const turbulence=a.speed/14*(.30*Math.sin(sec*.88+a.lat)+.18*Math.sin(sec*1.78))*bound(s.h/14,0,1);
-  const trim=-3.76+(s.v-138)*.085+(s.thrust-46)*.023-.27*(s.bank/20)**2+turbulence;
-  s.vs=blend(s.vs,trim+s.stick*(s.h<10?bound(-trim-.4,2.1,3.55):4.35),2.7);
+  const trim=-3.76*(ref/138)+(s.v-ref)*.085+(s.thrust-46)*.023-.27*(s.bank/20)**2+turbulence;
+  s.vs=blend(s.vs,trim+s.stick*(light?(s.h<5?bound(-trim-.28,0,2.9):2.6):s.h<10?bound(-trim-.4,2.1,3.55):4.35),2.7*response);
   s.h+=s.vs*STEP;s.z+=s.gs*STEP;s.x+=s.dx*STEP;
   if(s.gates.length<GATES.length&&s.z>=GATES[s.gates.length]){
    const err=Math.hypot(s.x/26,(s.h-pathHeight(s.z))/10);
    s.gates.push({accuracy:bound(1-Math.max(0,err-.13)*.82,0,1),ok:err<=1});
   }
-  if(s.v<106||s.v>181)s.end=s.v<106?'Stall':'Overspeed';
+  if(s.v<ref-(light?20:32)||s.v>ref+43)s.end=s.v<ref?'Stall':'Overspeed';
   else if(Math.abs(s.x)>380||s.z>a.length-350)s.end='Missed approach';
   else if(s.h<=0){
    s.h=0;s.touch={sink:Math.round(Math.abs(s.vs)*196.85),offset:s.x,z:s.z,speed:s.v,bank:s.bank};
@@ -93,13 +107,13 @@ export function step(s,m,a){
    else if(s.touch.sink>535)s.end='Hard impact';
    else if(s.z>Math.min(790,a.length*.32))s.end='Long landing';
    else if(Math.abs(s.dx)>3.6)s.end='Excessive drift';
-   else if(s.v<123||s.v>153)s.end='Unsafe touchdown speed';
+   else if(Math.abs(s.v-ref)>(light?10:15))s.end='Unsafe touchdown speed';
    s.v=s.gs/.51444;s.vs=0;
   }
  }else{
   s.bank=blend(s.bank,0,5);s.stick=blend(s.stick,0,3);
   s.yaw=blend(s.yaw,turn*4.3,2.6);s.dx=blend(s.dx,Math.sin(s.yaw*RAD)*s.gs,3.8);
-  s.gs=Math.max(0,s.gs+STEP*(s.thrust*.021-.54-(s.braking?3.15:0)));
+  s.gs=Math.max(0,s.gs+STEP*(s.thrust*.021-.54-(s.braking?brake-.54:0)));
   s.v=s.gs/.51444;s.z+=STEP*s.gs;s.x+=STEP*s.dx;
   if(Math.abs(s.x)>a.width/2-3)s.end='Runway excursion';
   else if(s.z>a.length)s.end='Runway overrun';
@@ -110,7 +124,7 @@ export function step(s,m,a){
    s.points=s.parts.reduce((a,b)=>a+b,0);
   }
  }
- if(!s.end&&s.t>=HZ*135)s.end='Time limit';
+ if(!s.end&&s.t>=HZ*flightLimit(a))s.end='Time limit';
 }
 export function stats(s,a){
  return {points:s.points,end:s.end,sink:s.touch?.sink??null,offset:s.touch?+s.touch.offset.toFixed(1):null,touch:s.touch?Math.round(s.touch.z):null,stop:s.end==='Parked'?+(s.z-target(a)).toFixed(1):null,parts:s.parts,gates:s.gates.filter(g=>g.ok).length,seconds:Math.round(s.t/HZ)};
@@ -121,10 +135,10 @@ export function replay(a,controls){
  return replayWith(a,controls,initial,step)
 }
 export function replayWith(a,controls,init,advance){
- if(!Array.isArray(controls)||controls.length===0||controls.length>HZ*135)throw Error('Invalid flight log.');
+ if(!Array.isArray(controls)||controls.length===0||controls.length>HZ*flightLimit(a))throw Error('Invalid flight log.');
  let ticks=0;
  for(const pair of controls){
-  if(!Array.isArray(pair)||pair.length!==2||!pair.every(Number.isInteger)||pair[0]<0||pair[0]>127||pair[1]<1||ticks+pair[1]>HZ*135)throw Error('Invalid control sequence.');
+  if(!Array.isArray(pair)||pair.length!==2||!pair.every(Number.isInteger)||pair[0]<0||pair[0]>127||pair[1]<1||ticks+pair[1]>HZ*flightLimit(a))throw Error('Invalid control sequence.');
   ticks+=pair[1];
  }
  const s=init(a);
@@ -140,23 +154,24 @@ export function replayWith(a,controls,init,advance){
 }
 // A practice-only instructor uses the same flight controls as a human pilot.
 export function coach(s,a){
+ const {ref,response,brake,flare}=aircraftFor(a);
  let m=0;
  if(s.touch){
   const remain=target(a)-s.z;
   if(s.thrust>0)m|=32;
-  if(remain<s.gs*s.gs/7.38+1.25)m|=64;
+  if(remain<s.gs*s.gs/(2*brake)+1.25)m|=64;
   if(Math.abs(s.x+s.dx*.55)>1.5)m|=s.x+s.dx*.55>0?1:2;
   return m;
  }
  const v=s.v*.51444;
  const desired=bound(-s.x/5.6,-9,9);
- const moving=Math.sin(s.yaw*RAD)*v+s.wind+.39*9.81*Math.tan(s.bank*RAD);
+ const moving=Math.sin(s.yaw*RAD)*v+s.wind+.39/response*9.81*Math.tan(s.bank*RAD);
  if(s.h>1.35&&Math.abs(desired-moving)>.14)m|=desired>moving?2:1;
- if(s.h>8&&s.v>138.25&&s.thrust>40)m|=32;
- else if(s.h>8&&s.v<137.75&&s.thrust<52)m|=16;
- else if(s.h>8&&Math.abs(s.v-138)<=.25&&Math.abs(s.thrust-46)>.55)m|=s.thrust>46?32:16;
+ if(s.h>8&&s.v>ref+.25&&s.thrust>40)m|=32;
+ else if(s.h>8&&s.v<ref-.25&&s.thrust<52)m|=16;
+ else if(s.h>8&&Math.abs(s.v-ref)<=.25&&Math.abs(s.thrust-46)>.55)m|=s.thrust>46?32:16;
  const err=s.h-pathHeight(s.z);
- if(s.h<3.75)m|=8;
+ if(s.h<flare)m|=8;
  else if(err+.65*(s.vs+s.gs*.0524)>.65)m|=4;
  else if(err+.65*(s.vs+s.gs*.0524)<-.65)m|=8;
  return m;

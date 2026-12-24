@@ -122,7 +122,7 @@ function flightWorld(a){
  }
  beacons.vertex([0,2.10,1],[1.3,0,0],red,2);
  beacons.vertex([0,1.27,-19.04],[.79,0,0],cool,0);
- return [sky.done(),ground.done(),city.done(),lamps.done(),gates.done(),airliner(),beacons.done(),windshieldMesh()]
+ return [sky.done(),ground.done(),city.done(),lamps.done(),gates.done(),airliner(a),beacons.done(),windshieldMesh(a)]
 }
 
 // Scenic interpretations, not surveyed airport layouts. Signed side of the coast
