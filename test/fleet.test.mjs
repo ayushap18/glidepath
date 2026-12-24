@@ -48,3 +48,27 @@ test('all 222 fleet and field combinations can park and replay the same flight',
   assert.equal(film.frames.at(-1).z,s.z)
  }
 })
+
+test('hangar choice overrides a saved Free Flight selection and reaches launch',()=>{
+ const state={},saved={'setup-free':{aircraft:'C172',airport:'DEL'}};
+ let markup='',started=false;
+ const form={querySelector:()=>null},brief={},specs={};
+ const elements={'#fleetSelect':{value:'B747'},'#modeForm':form,'#modeBrief':brief,'#fleetSpecs':specs};
+ const actions=js.slice(js.indexOf('function act(id,el)'),js.indexOf("document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]')"));
+ const run=new Function('Image','Path2D','$','state','load','save','resetDeck','modal','FormData','start',shared+"\n"+actions+'\nhome=resetDeck;return act');
+ class Fields{
+  constructor(){
+   const values=[...markup.matchAll(/<select name="(.*?)">([^]*?)<\/select>/g)].map(([,key,opts])=>[key,opts.match(/value="([^"]+)" selected/)[1]]);
+   return values
+  }
+ }
+ const act=run(class{},class{},q=>elements[q],state,(k,d)=>saved[k]??d,(k,v)=>saved[k]=v,()=>{},(id,name,html)=>markup=html,Fields,()=>started=true);
+ act('fleetFly');
+ assert.match(specs.innerHTML,/152 kt/);
+ assert.match(specs.innerHTML,/4 jets/);
+ form.onsubmit({preventDefault(){}});
+ assert.ok(started);
+ assert.equal(state.practice.aircraft,'B747');
+ assert.equal(state.practice.mode,'free');
+ assert.equal(state.practice.iata,'DEL');
+})
