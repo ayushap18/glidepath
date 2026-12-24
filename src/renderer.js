@@ -101,14 +101,15 @@ function initFlightGPU(gl,a){
   return tex
  });
  return {
-  draw(canvas,s,mode,guide,zoom,orbit){
+  draw(canvas,s,mode,guide,zoom,orbit,ghost){
    const cw=Math.max(1,canvas.clientWidth),ch=Math.max(1,canvas.clientHeight);
    const scale=Math.min(window.devicePixelRatio||1,2,Math.sqrt(2450000/(cw*ch)));
    const w=Math.round(cw*scale),h=Math.round(ch*scale);
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
    gl.viewport(0,0,w,h);
    gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
-   gl.uniform4fv(u,flightLens(a,s,mode,w,h,zoom,orbit));
+   const camera=flightLens(a,s,mode,w,h,zoom,orbit);
+   gl.uniform4fv(u,camera);
    for(const i of flightPasses(s,mode,guide)){
     const mesh=meshes[i===7?5:i===8?7:i],points=i===3||i===6;
     gl.uniform1i(pass,i);gl.bindVertexArray(mesh.vao);
@@ -123,6 +124,16 @@ function initFlightGPU(gl,a){
     }else gl.disable(gl.BLEND);
     gl.drawArrays(points?gl.POINTS:gl.TRIANGLES,0,mesh.count);
     if(i===7)gl.depthRange(0,1);
+    // Keep the pilot's camera. Only the ghost's position, attitude and
+    // spoiler extension change. Hide near-overlap to keep the runway readable.
+    if(ghost&&i===3&&Math.hypot(ghost.z-s.z,ghost.x-s.x,ghost.h-s.h)>7){
+     const pose=flightLens(a,ghost,mode,w,h,zoom,orbit),lens=camera.slice();
+     lens.set(pose.subarray(8,15),8);lens[23]=pose[23];
+     gl.uniform4fv(u,lens);gl.uniform1i(pass,9);gl.bindVertexArray(meshes[5].vao);
+     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+     gl.depthMask(true);gl.drawArrays(gl.TRIANGLES,0,meshes[5].count);
+     gl.uniform4fv(u,camera)
+    }
    }
   },
   release(){
@@ -144,7 +155,7 @@ function makeScene(a){
   software=makeCanvasScene(a);
   return canvas
  }
- function render(canvas,s,mode,guide,zoom=1,orbit=0){
+ function render(canvas,s,mode,guide,zoom=1,orbit=0,ghost=null){
   if(!gpu&&!software){
    try{
     gl=canvas.getContext('webgl2',{antialias:true,alpha:false,depth:true,powerPreference:'high-performance'});
@@ -152,7 +163,7 @@ function makeScene(a){
    }catch(error){console.warn('Using the lightweight view',error);canvas=fallback(canvas)}
   }
   if(gpu&&gl.isContextLost())canvas=fallback(canvas);
-  if(gpu)gpu.draw(canvas,s,mode,guide,zoom,orbit);
+  if(gpu)gpu.draw(canvas,s,mode,guide,zoom,orbit,ghost);
   else{
    software(canvas,s,mode===2,guide,zoom,mode===1);
    if(a.visibility){

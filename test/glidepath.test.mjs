@@ -17,7 +17,7 @@ function fly(a,late=0){
 }
 const day='2026-12-23',now=Date.parse(day+'T09:00:00Z');
 function fixture(){
- const sqlite=new DatabaseSync(':memory:');sqlite.exec(readFileSync('drizzle/0000_glidepath.sql','utf8')+readFileSync('drizzle/0001_attempts.sql','utf8'));
+ const sqlite=new DatabaseSync(':memory:');sqlite.exec(readFileSync('drizzle/0000_glidepath.sql','utf8')+readFileSync('drizzle/0001_attempts.sql','utf8')+readFileSync('drizzle/0002_competition.sql','utf8'));
  const env={DB:makeDB(sqlite),ADMIN_KEY:'fixture-only-test-owner'};
  async function req(action,{data,cookie='',admin=false,ts=now,extra={}}={}){
   const res=await handleApi(new Request('https://glidepath.example/api/'+action,{headers:{'content-type':'application/json',cookie,...(admin?{'x-admin-key':env.ADMIN_KEY}:{}),...extra},method:data?'POST':'GET',body:data?JSON.stringify(data):undefined}),env,ts);
@@ -96,7 +96,7 @@ test('flight expires on the server and impossible input cannot be ranked',async(
  assert.equal((await req('board')).total,0);
 });
 test('a signed in host pilot can see the same best in another browser with the same site identity',async()=>{
- const db=new DatabaseSync(':memory:');db.exec(readFileSync('drizzle/0000_glidepath.sql','utf8')+readFileSync('drizzle/0001_attempts.sql','utf8'));
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync('drizzle/0000_glidepath.sql','utf8')+readFileSync('drizzle/0001_attempts.sql','utf8')+readFileSync('drizzle/0002_competition.sql','utf8'));
  const env={DB:makeDB(db),HOSTED:true,OWNER_ID:'example-owner'};
  const call=async(path,payload,t=now)=>{
   const headers={'oai-authenticated-user-id':'example-owner','content-type':'application/json'};

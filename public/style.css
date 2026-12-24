@@ -295,3 +295,25 @@ dialog.movie{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh
 #fleetSelect{display:block;pointer-events:auto;cursor:pointer;width:min(360px,100%);font:600 clamp(19px,2vw,28px) Geist;background:#0a1016e8;border:1px solid #ffffff45;border-radius:10px;padding:7px 12px;margin-top:6px;height:auto}
 @media(max-height:580px){.inspectFoot .fleetCard,.inspectFoot small{display:none}#fleetSelect{width:218px}.inspectFoot #orbitTip{display:none}}
 @media(max-width:500px){.fleetCard span{padding:7px}.inspectFoot .buttons{position:static}.inspectFoot .fleetCard strong{font-size:13px}}
+
+/* Competition */
+.raceHero,#radar{background:linear-gradient(120deg,#10211f,#090d0e);border:1px solid #30544e;border-radius:12px;padding:18px}
+.raceHero small,.trafficHead b{font:600 12px Mono;color:var(--teal);letter-spacing:.08em}
+.raceHero h3,.trafficHead,.radarLegend{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.raceHero h3{font-size:22px;margin:14px 0;overflow-wrap:anywhere}
+.raceHero h3 strong{color:#ff976b;white-space:nowrap}
+.raceHero .buttons{gap:8px;margin-top:9px;flex-wrap:wrap}
+.raceHero .buttons button{flex:1 1 165px;font-size:14px;padding:0 10px}
+.raceHero .note{margin:10px 0 0;line-height:1.5}
+.leagueTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#070808;border-radius:10px;padding:4px;margin:16px 0}
+.leagueTabs button{border-radius:7px;padding:12px 0;font-size:clamp(11px,3vw,14px);color:#bec4c4}
+.leagueTabs [aria-pressed=true]{background:#213c36;color:var(--teal)}
+#standings .scoreRow{grid-template-columns:35px minmax(0,1fr) 40px 62px}
+#standings .note{margin:10px 0}
+#radar svg{width:100%;margin:14px 0;background:#081112;border-radius:7px}
+.trafficHead span,.radarLegend,.airportsLive{font:500 12px Mono;color:var(--teal)}
+.radarLegend span:first-child{color:#ff9b70}
+.airportsLive{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#ghostHud{position:absolute;top:calc(var(--top) + 105px);left:2vw;font:500 clamp(10px,1.2vw,14px) Mono;padding:7px 10px;background:#031b18dd;color:#7dffdc;border-radius:6px;pointer-events:none}
+.cleanView #ghostHud{display:none}
+@media(max-width:500px){.raceHero,#radar{padding:12px}.raceHero h3{font-size:17px}.radarLegend{font-size:10px}.leagueTabs{gap:1px}}

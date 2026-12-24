@@ -11,7 +11,7 @@ const day='2026-12-24',now=Date.parse(day+'T09:00:00Z');
 const player='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',origin='https://glidepath-3d.pages.dev';
 function fixture(){
  const db=new DatabaseSync(':memory:');
- for(const migration of ['0000_glidepath','0001_attempts'])db.exec(readFileSync('drizzle/'+migration+'.sql','utf8'));
+ for(const migration of ['0000_glidepath','0001_attempts','0002_competition'])db.exec(readFileSync('drizzle/'+migration+'.sql','utf8'));
  const DB=makeDB(db);
  async function api(path,data,ts=now){
   const r=await handleApi(new Request(origin+'/api/'+path,{method:data?'POST':'GET',headers:{origin,cookie:'gp_id='+player,'content-type':'application/json'},body:data?JSON.stringify(data):undefined}),{DB},ts);

@@ -338,6 +338,10 @@ void main(){
  vec3 delta=world-eye;
  float dist=length(delta);vec3 v=normalize(delta);
  vec3 c;
+ if(pass==9){
+  float rim=1.-abs(dot(normalize(normalV),v));
+  frag=vec4(.27,1.,.87,.13+.36*rim*rim);return;
+ }
  if(pass==0){if(world.y<0.)discard;c=atmosphere(normalize(world));}
  else if(pass==1){
   if(world.y>=0.)discard;

@@ -17,7 +17,7 @@ docker build -t glidepath .
 docker run --name glidepath --restart unless-stopped -p 127.0.0.1:4273:4273 -e ADMIN_KEY -e PUBLIC_ORIGIN -v glidepath-data:/app/.data glidepath
 ```
 
-For a Worker build, `npm run build` writes `dist/server/index.js` and a new `dist/offline/Glidepath.html`. Bind D1 as DB, apply `drizzle/0000_glidepath.sql` and set ADMIN_KEY. The hosted Sites adapter trusts identity headers from its trusted ingress only. For direct Worker hosting set HOSTED to false in `scripts/build.mjs`, rebuild, and use browser cookies. Do not trust identity headers supplied by anonymous clients.
+For a Worker build, `npm run build` writes `dist/server/index.js` and a new `dist/offline/Glidepath.html`. Bind D1 as DB, apply the SQL files in `drizzle/` in numeric order and set ADMIN_KEY. The hosted Sites adapter trusts identity headers from its trusted ingress only. For direct Worker hosting set HOSTED to false in `scripts/build.mjs`, rebuild, and use browser cookies. Do not trust identity headers supplied by anonymous clients.
 
 ## Ranking model and limits
 
@@ -40,3 +40,11 @@ This provides a casual leaderboard. A valid replay can be automated. Anonymous I
 Airport centres, chart elevations and selected runway dimensions use the [OurAirports public dataset](https://ourairports.com/data/) for [Mumbai](https://ourairports.com/airports/VABB/runways.html), [Delhi](https://ourairports.com/airports/VIDP/runways.html), [Kochi](https://ourairports.com/airports/VOCI/runways.html), [Bengaluru](https://ourairports.com/airports/VOBL/runways.html), [Goa](https://ourairports.com/airports/VOGO/runways.html), [Chennai](https://ourairports.com/airports/VOMM/runways.html) and [Hyderabad](https://ourairports.com/airports/VOHS/runways.html), consulted 23 December 2026. Game headings are rounded from runway labels. Thresholds, terrain, city geometry, heights and winds are illustrative. Each game runway is centred on the airport reference point.
 
 Optional map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The online toggle requests only visible tiles from the browser. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and use a dedicated provider for heavy traffic. No tiles are bundled. The hero image, sky and urban textures are original generated artwork. Lucide, Geist and Geist Mono licenses are in `public/` and embedded in the HTML.
+
+## Competition on v2
+
+For an existing D1 deployment with results and attempts, apply `drizzle/0002_competition.sql` before deploying the updated worker. The local Node server applies the migration on startup. It adds tables for sampled ghosts and short-lived presence without rewriting scores. The standalone HTML has local result cards but needs the connected app for multiplayer.
+
+**Compete** links point to the current host. Loopback links are useful for testing in another browser on the same computer. Share links across devices only from a shared server. Each ghost represents a verified daily best recorded after this update. Invitations follow improvements until the IST daily reset or an airport replacement. Race outcomes compare the pilot's verified score to the ghost loaded at launch. Practice ghosts are unranked.
+
+Weekly championships begin Monday IST. Monthly championships begin on the first day of the calendar month. Both add one current-rules best per pilot per IST day, excluding replaced challenges. The country filter shows today's standings by the country on the best flight. Live activity uses simulator airport codes and expires after 45 seconds. The map uses [Natural Earth land polygons](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/).

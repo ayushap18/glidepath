@@ -55,7 +55,7 @@ function chime(){
  const ctx=audio.ctx,osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=740;gain.gain.setValueAtTime(.08,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.32);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.34)
 }
 function resetKeys(){powerAim=null;drag=null;orbit=0;pressed=0;pointers.clear();document.querySelectorAll('.held').forEach(el=>el.classList.remove('held'))}
-function leave(){renderer?.release();renderer=null;cancelAnimationFrame(frameHandle);resetKeys();state.view='home';paused=false;volume();if(state.a.day!==istDay())boot();else home()}
+function leave(){renderer?.release();renderer=null;cancelAnimationFrame(frameHandle);resetKeys();state.view='home';paused=false;volume();reportTraffic();if(state.a.day!==istDay())boot();else home()}
 function pause(menu=true){
  if(state.view!=='flight')return;paused=true;resetKeys();cancelAnimationFrame(frameHandle);volume();
  if(menu)modal('pause','Flight paused','<p>'+esc(flightAirport().city)+' · Runway '+flightAirport().runway+'</p><button class="primary full" data-act="close">Resume flight</button><button class="secondary full" data-act="plate">Approach plate</button><button class="secondary full" data-act="'+(demonstration?'demo':'fly')+'">Restart</button><button class="secondary full" data-act="home">Exit to flight deck</button>')
@@ -66,9 +66,10 @@ let activeRules,activeDaily,pendingFlight;
 function dailyModel(){
  return {initial,step,coach,replay}
 }
-async function start(demo){
+async function start(demo,rival=null){
  const ranked=!demo&&!state.practice;
- if(ranked&&!pref.country)return setupPilot(true);
+ if(ranked&&!pref.country)return setupPilot(rival||true);
+ if(rival&&rival.contest!==state.contest)return toast('Challenge expired.');
  if(starting)return;starting=true;
  try{
   if(!state.ready&&!state.practice)throw Error('Connect to the flight server first.');
@@ -93,6 +94,7 @@ async function start(demo){
    }
   }
   activeDaily=daily;
+  activeRace=ranked||rival?.practice?rival:null;
   activeRules=state.practice?{initial,step,coach,replay}:dailyModel();
   cancelAnimationFrame(frameHandle);resetKeys();state.view='flight';state.modal='';panel.close();demonstration=demo;
   const a=flightAirport();sim=activeRules.initial(a);
@@ -100,7 +102,8 @@ async function start(demo){
   renderer?.release();renderer=makeScene(a);cameraMode=2;cameraZoom=1;frameTick=-1;paused=false;trail=[];inputs=[];acc=0;
   gpsRange=0;layoutStamp='';stopInspection();
   root.innerHTML=flightMarkup(a,demo);
-  mountControls();
+  if(activeRace)root.querySelector('.flight').insertAdjacentHTML('beforeend','<div id="ghostHud"></div>');
+  reportTraffic();mountControls();
   beginInstruction(sim);volume();drawHud(0);
   attachCamera($('#scene'));
   if(!renderer.accelerated())toast('Lightweight view · Enable WebGL 2 for full 3D');
@@ -137,7 +140,13 @@ function setText(id,value){const el=document.getElementById(id),t=String(value);
 function drawHud(mask){
  const a=flightAirport(),s=sim;
  const canvas=$('#scene');
- renderer(canvas,s,cameraMode,a.guide??pref.guide,cameraZoom,orbit);
+ const ghost=activeRace?ghostPose(activeRace.samples,s.t):null;
+ renderer(canvas,s,cameraMode,a.guide??pref.guide,cameraZoom,orbit,ghost);
+ if(ghost){
+  activeRace.pose=ghost;
+  const delta=Math.round(ghost.z-s.z);
+  setText('ghostHud',activeRace.name+' · '+activeRace.score+' pts · '+(s.t>=activeRace.samples.at(-1)[0]?'Parked':Math.abs(delta)+' m '+(delta>=0?'ahead':'behind')))
+ }
  // In nose view the flight-path marker shows the direction of ground motion,
  // so the displacement from the centre of the view reveals crosswind drift.
  const vector=$('#vector');
@@ -177,10 +186,11 @@ async function recordOnline(flight){
  const msg=$('#verification');if(msg)msg.textContent='Checking flight…';
  try{
   const {verified}=await api('finish',payload);
-  flight.closed=true;
+  flight.closed=true;flight.verified=true;
   const updated=await refreshBoard().then(()=>true,()=>false);
   const best=state.contest===payload.contest&&state.board.best;
-  if(msg)msg.textContent='Verified · '+verified.points+' points'+
+  if(msg)msg.textContent='Verified · '+verified.points+' points'+(flight.rival?
+   ' · '+(verified.points===flight.rival.score?'Draw':verified.points>flight.rival.score?'Won by '+(verified.points-flight.rival.score):'Lost by '+(flight.rival.score-verified.points)):'')+
    (!updated?' · Standings unavailable. Reopen the leaderboard.':best>verified.points?' · Daily best stays at '+best:'');
  }catch(e){
   // Keep one reproducible log on this device, without player or session identifiers.
@@ -195,6 +205,7 @@ function finishFlight(){
  const a=flightAirport(),r=stats(sim,a),ok=r.end==='Parked';flightResult=r;state.view='result';resetKeys();volume();
  resultFilm={airport:{...a},controls:inputs,rules:RULES,end:r.end,points:r.points,demo:demonstration};
  if(!demonstration)save('latestFilm',resultFilm);
+ reportTraffic();
  let rewards='';
  if(!demonstration){
   if(!a.mode)rewards=recordProgress({...r,day:a.day});
@@ -208,11 +219,11 @@ function finishFlight(){
  const f=aircraftFor(a),margin=f.engines===1?10:15;
  const why={'Long landing':'Aim for the white touchdown blocks and avoid floating down the runway.','Excessive drift':'Crab into the wind. Keep drift below 3.6 m/s at touchdown.','Unsafe touchdown speed':'Touch down between '+(f.ref-margin)+' and '+(f.ref+margin)+' kt.','Wing strike':'Roll level before touchdown.','Stall':'Target '+f.ref+' kt. Add power with W.','Runway excursion':'Steer gently after touchdown and keep the stripe under the aircraft.','Hard impact':'Pull the nose up near '+Math.round(f.flare/.3048)+' ft to soften the landing.','Short of the runway':'Raise the nose briefly when you are below the glidepath.','Outside the runway':'Turn into the wind earlier to arrest the drift.','Runway overrun':'At touchdown, cut power and watch the projected stop.'};
  const result=ok?'<div class="points">'+r.points+' <span>/ 1,000</span></div>'+['Gates · '+r.gates+'/3','Touchdown · '+r.sink+' fpm','Centreline · '+Math.abs(r.offset)+' m','Stop · '+Math.abs(r.stop)+' m '+(r.stop<0?'short':'long')].map((t,i)=>'<div class="part"><span>'+t+'</span><progress value="'+r.parts[i]+'" max="'+[300,300,240,160][i]+'"></progress><b>'+r.parts[i]+'</b></div>').join(''):'<p>'+esc(why[r.end]||'Hold '+f.ref+' kt and line up with the centre stripe.')+'</p>';
- modal('result',demonstration?'Instructor demo':ok?'Landing complete':r.end,'<p>'+esc(a.city)+' · '+aircraftFor(a).code+' · RWY '+a.runway+' · '+r.seconds+' sec</p>'+result+rewards+'<p class="note" id="verification">'+(a.mode?flightModes[a.mode][0]+' · Practice saved to logbook':demonstration?'Practice only · Score not submitted':ok?(OFFLINE?'Device leaderboard · '+esc(pref.name):'Checking flight…'):'No points awarded')+'</p><button class="secondary full" data-act="cinema">Watch cinematic replay</button><div class="buttons"><button class="secondary" data-act="home">Flight deck</button><button class="primary" data-act="fly">'+(demonstration?'Your turn':'Fly again')+'</button></div>'+(ok&&!demonstration&&!a.mode?'<button class="secondary full" data-act="board">Leaderboard</button>':''));
+ modal('result',demonstration?'Instructor demo':ok?'Landing complete':r.end,'<p>'+esc(a.city)+' · '+aircraftFor(a).code+' · RWY '+a.runway+' · '+r.seconds+' sec</p>'+result+rewards+(activeRace?.practice&&ok?'<p>Instructor · '+activeRace.score+' pts · '+(r.points>activeRace.score?'You win':r.points===activeRace.score?'Draw':'Instructor wins')+'</p>':'')+'<p class="note" id="verification">'+(a.mode?flightModes[a.mode][0]+' · Practice saved to logbook':demonstration?'Practice only · Score not submitted':ok?(OFFLINE?'Device leaderboard · '+esc(pref.name):'Checking flight…'):'No points awarded')+'</p><button class="secondary full" data-act="cinema">Watch cinematic replay</button>'+(ok&&!demonstration?'<button class="secondary full" data-act="card">Download landing card · PNG</button>':'')+(ok&&activeDaily?'<button class="secondary full" data-act="competition">Challenge friends</button>':'')+'<div class="buttons"><button class="secondary" data-act="home">Flight deck</button><button class="primary" data-act="fly">'+(demonstration?'Your turn':'Fly again')+'</button></div>'+(ok&&!demonstration&&!a.mode?'<button class="secondary full" data-act="board">Leaderboard</button>':''));
  if(activeDaily&&ok){
   const {a:airport,...session}=activeDaily;
   const payload={...session,name:pref.name,country:pref.country,inputs};
-  pendingFlight={payload,airport,result:r};
+  pendingFlight={payload,airport,result:r,rival:activeRace};
   recordOnline(pendingFlight)
  }
 }

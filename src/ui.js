@@ -49,11 +49,16 @@ async function refreshBoard(){
 }
 async function boot(){
  boardRequest++;state.ready=false;
- try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0};home();if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}await refreshBoard()}
+ try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0};home();if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}await refreshBoard();reportTraffic();openInvite()}
  catch(e){home();toast('Could not connect to the flight server. Retry when connected.')}
 }
 setInterval(countdown,1000);
-setInterval(()=>{if(!document.hidden&&state.view==='home'&&state.ready&&!OFFLINE){if(state.modal==='board'||!state.modal)refreshBoard().catch(()=>{})}},15000);
+if(!OFFLINE){
+ setInterval(reportTraffic,15000);
+ window.addEventListener('hashchange',()=>{if(state.ready)openInvite()});
+ document.addEventListener('visibilitychange',reportTraffic)
+}
+setInterval(()=>{if(!document.hidden&&state.view==='home'&&state.ready&&!OFFLINE){if(state.modal==='competition'){refreshBoard().then(rivalSummary).catch(()=>{});const tab=$('[data-scope][aria-pressed=true]');if(tab&&tab.dataset.scope!=='live')league(tab.dataset.scope)}else if(state.modal==='board'||!state.modal)refreshBoard().catch(()=>{})}},15000);
 function modal(id,title,html,wide=false){
  stopRoute();
  state.modal=id;panel.className=wide?'wide':'';panel.setAttribute('aria-label',title);
@@ -95,7 +100,7 @@ function pilotFields(){
  const name=!pref.country&&/^GP-\d{4}$/.test(pref.name)?'':pref.name;
  return '<label>Pilot nickname<input name="name" required minlength="2" maxlength="18" placeholder="Your callsign" autocomplete="nickname" value="'+esc(name)+'"></label>'+
  '<label>Country<select name="country" required><option value="">Select your country</option>'+options.map(([code,label])=>'<option value="'+code+'" '+(code===pref.country?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>'+
- '<p class="note">'+(OFFLINE?'Your profile and scores stay in this browser.':'Your nickname and country appear on the leaderboard when you set a new daily best. Your profile is saved in this browser.')+'</p>'
+ '<p class="note">'+(OFFLINE?'Your profile and scores stay in this browser.':'Verified daily bests share your nickname, country and a ghost flight path. Live counts use simulator airports only.')+'</p>'
 }
 function savePilot(form,settings=false){
  const f=new FormData(form),name=f.get('name').trim(),country=f.get('country');
@@ -109,7 +114,7 @@ function setupPilot(fly=false){
  modal('welcome','Welcome to Glidepath','<form id="pilotSetup"><div class="pilotIntro">'+icon('PlaneTakeoff',27)+'<div><b>Create your pilot profile</b><p>Track your tries and personal best.</p></div></div>'+pilotFields()+'<button class="primary full">'+(fly?'Save and start flight':'Enter flight deck')+'</button></form>');
  $('#pilotSetup').onsubmit=e=>{
   e.preventDefault();if(!savePilot(e.target))return;
-  closeModal();redrawDeck();if(fly)start(false);else refreshBoard().catch(()=>{})
+  closeModal();redrawDeck();if(fly)start(false,fly===true?null:fly);else{refreshBoard().catch(()=>{});openInvite()}
  }
 }
 function boardHTML(){
@@ -125,7 +130,7 @@ function boardHTML(){
 }
 function board(){
  state.globalBoard=false;
- modal('board',OFFLINE?'Daily leaderboard':'Leaderboard','<p>'+titleDay(state.a.day)+'</p><section id="rankings">'+boardHTML()+'</section><button class="primary full" data-act="fly">Fly challenge</button>');
+ modal('board',OFFLINE?'Daily leaderboard':'Leaderboard','<p>'+titleDay(state.a.day)+'</p>'+(!OFFLINE?'<button class="secondary full" data-act="competition">Competition · Friends, championships &amp; live map</button>':'')+'<section id="rankings">'+boardHTML()+'</section><button class="primary full" data-act="fly">Fly challenge</button>');
  refreshBoard().catch(()=>toast('Could not refresh standings.'))
 }
 function logBook(){
@@ -210,6 +215,11 @@ function act(id,el){
   case 'plate':if(state.view==='flight')pause(false);return plate();
   case 'guide':return guide();
   case 'globalBoard':case 'dailyBoard':state.globalBoard=el.dataset.act==='globalBoard';$('#rankings').innerHTML=boardHTML();return;
+  case 'ghostPractice':return practiceRace();
+  case 'competition':return competition();
+  case 'card':return resultCard();
+  case 'race':return race(el.dataset.code);
+  case 'invite':return invite();
   case 'board':if(state.view==='result')home();return board();
   case 'cinema':return cinema(resultFilm);
   case 'lastFilm':return cinema(load('latestFilm'));

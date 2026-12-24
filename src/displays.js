@@ -60,6 +60,11 @@ function paintGPS(c,w,h,a,s,trail,range,online){
   c.setLineDash([4,4]);line(c,cx,cy,...polar(drift,rad*.79),aqua,2);c.setLineDash([]);
   dot(c,...polar(drift,rad*.79),3,aqua)
  }
+ if(activeRace?.pose){
+  const ghost=activeRace.pose;
+  const [u,v]=pt(ghost.x,ghost.z);
+  c.beginPath();c.arc(u,v,compact?10:14,0,Math.PI*2);c.strokeStyle=aqua;c.lineWidth=2;c.stroke()
+ }
  jetGlyph(c,cx,cy,compact?19:26,0,ice);c.restore();
  rect(0,0,w,19,0,'#0d0d0d');
  label('TRK '+deg(a.heading+Math.atan2(s.dx,s.gs)/RAD),5,10,fs,aqua,'left',w*.3);

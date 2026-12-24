@@ -233,6 +233,14 @@ function drawDeck(c,w,h,a,board,log,pilot,ready,accelerated,external=false){
  label(level.toUpperCase(),x+24,infoY,11,levelColor);
  line(c,x+81,infoY-6,x+81,infoY+6,'#ffffff42');
  label('TWIN-ENGINE JET',x+95,infoY,11,'#c5d5e8');
+ if(!OFFLINE){
+  const X=right-142,Y=top+18;
+  rect(X,Y,124,34,6,'#061715ed','#81e7cb99');
+  dot(c,X+14,Y+17,4,aqua);
+  txt('Compete',X+25,Y+17,14,ice,620);
+  label(typeof traffic!=='undefined'&&traffic?String(traffic.online):'↗',X+114,Y+17,12,aqua,'right',28);
+  hit('competition','Competition and live pilots',X,Y,124,34)
+ }
  if(OFFLINE&&typeof location!=='undefined'&&location.hostname==='ayushap18.github.io'){
   const posX=right-151,posY=top+61;
   rect(posX,posY,138,42,21,aqua,'#ffffff80');

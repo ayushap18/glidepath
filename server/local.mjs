@@ -11,6 +11,7 @@ mkdirSync(root+'.data',{recursive:true,mode:0o700});
 const db=new DatabaseSync(root+'.data/glidepath.sqlite');db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000');
 db.exec(readFileSync(root+'drizzle/0000_glidepath.sql','utf8'));
 db.exec(readFileSync(root+'drizzle/0001_attempts.sql','utf8'));
+db.exec(readFileSync(root+'drizzle/0002_competition.sql','utf8'));
 const DB=makeDB(db),html=makePage(false),host=process.env.HOST||'127.0.0.1',port=Number(process.env.PORT||4273);
 const local=host==='127.0.0.1'&&!process.env.ADMIN_KEY&&!process.env.PUBLIC_ORIGIN;
 if(!local&&(!process.env.ADMIN_KEY||process.env.ADMIN_KEY.length<16))throw Error('Set a private ADMIN_KEY of at least 16 characters for shared access.');

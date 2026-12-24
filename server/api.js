@@ -1,4 +1,4 @@
-import {istDay,scheduled,validate,replay,countryCodes,RULES} from '../src/flight.js';
+import {istDay,scheduled,validate,replay,initial,step,plusDays,countryCodes,RULES} from '../src/flight.js';
 
 const send=(data,status=200,extra={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extra}});
 const bad=(message,status=400)=>send({error:message},status);
@@ -46,6 +46,47 @@ export async function handleApi(req,env,now=Date.now()){
  const entry=await get('SELECT spec,rev FROM flights WHERE day=?',day);
  const a=entry?JSON.parse(entry.spec):scheduled(day),contest=day+'@'+RULES+'-'+(entry?.rev||'v1');
  if(path==='/api/day'&&req.method==='GET')return send({a,contest,rules:RULES,admin,account:!!account},200,headers);
+ if(path==='/api/presence'&&post){
+  if(!cookie&&!account)return bad('Open the flight deck first.',403);
+  const field=data.field??null;
+  if(field!==null&&!/^[A-Z]{3}$/.test(typeof field==='string'?field:''))return bad('Invalid airport.');
+  await query(`INSERT INTO presence VALUES(?,?,?) ON CONFLICT(player) DO UPDATE SET
+   field=excluded.field,seen=excluded.seen WHERE presence.seen<=excluded.seen`,player,field,now).run();
+  if(now%60===0)await query('DELETE FROM presence WHERE seen<?',now-90000).run();
+  const groups=await rows('SELECT field,count(*) AS n FROM presence WHERE seen>? GROUP BY field ORDER BY n DESC',now-45000);
+  return send({online:groups.reduce((n,g)=>n+g.n,0),fields:groups.filter(g=>g.field)})
+ }
+ if(path==='/api/competition'&&req.method==='GET'){
+  const monday=plusDays(day,-((new Date(day+'T00:00Z').getUTCDay()+6)%7));
+  const scope=url.searchParams.get('scope')||'week',country=url.searchParams.get('country');
+  if(!['month','week','country'].includes(scope)||scope==='country'&&!countryCodes.includes(country))return bad('Choose a championship or country.');
+  const from=scope==='country'?day:scope==='week'?monday:day.slice(0,8)+'01';
+  // Discard superseded schedules. Only one best per pilot per IST date counts.
+  const ranked=await rows(`WITH eligible AS (
+    SELECT r.*,substr(r.contest,1,10) AS d,json_extract(r.data,'$.country') AS nation
+    FROM results r LEFT JOIN flights f ON f.day=substr(r.contest,1,10)
+    WHERE r.contest>=? AND r.contest<? AND r.contest=substr(r.contest,1,10)||'@'||?||'-'||coalesce(f.rev,'v1')
+   ), totals AS (
+    SELECT player,callsign,nation,SUM(score) OVER(PARTITION BY player) AS points,
+     COUNT(*) OVER(PARTITION BY player) AS days,
+     ROW_NUMBER() OVER(PARTITION BY player ORDER BY d DESC) AS latest FROM eligible
+   ), places AS (
+    SELECT *,RANK() OVER(ORDER BY points DESC) AS place,COUNT(*) OVER() AS total
+    FROM totals WHERE latest=1 AND (? IS NULL OR nation=?)
+   ) SELECT * FROM places WHERE place<=100 OR player=? ORDER BY place,callsign,player`,
+    from,plusDays(day,1),RULES,scope==='country'?country:null,scope==='country'?country:null,player);
+  const own=ranked.find(r=>r.player===player);
+  return send({from,day,total:ranked[0]?.total||0,rank:own?.place||null,points:own?.points??null,
+   rows:ranked.slice(0,100).map(r=>({name:r.callsign,country:r.nation,score:r.points,days:r.days,rank:r.place,me:r.player===player}))})
+ }
+ if(path==='/api/race'&&req.method==='GET'){
+  const code=url.searchParams.get('code');
+  const track=await get(`SELECT t.code,t.samples,r.callsign,r.score FROM race_tracks t
+    JOIN results r USING(contest,player) WHERE t.contest=? AND (? IS NULL OR t.code=?)
+    ORDER BY r.score DESC,r.ts,r.player LIMIT 1`,contest,code,code);
+  if(!track)return bad(code?'This invitation expired or the runway changed.':'No verified ghost yet today.',404);
+  return send({contest,code:track.code,name:track.callsign,score:track.score,samples:JSON.parse(track.samples)})
+ }
  if(path==='/api/board'&&req.method==='GET'){
   // Include preserved scores from the cutover only on the matching day.
   // A replaced airport always gets a fresh daily board.
@@ -67,12 +108,16 @@ export async function handleApi(req,env,now=Date.now()){
    ), starts AS (SELECT player,SUM(tries) AS tries FROM attempts GROUP BY player)
    SELECT ranked.*,starts.tries FROM ranked LEFT JOIN starts USING(player)
    ORDER BY score DESC,ts,player LIMIT 100`);
+  const races=await rows(`SELECT t.code,r.callsign,r.score,t.player FROM race_tracks t JOIN results r USING(contest,player)
+    WHERE t.contest=? ORDER BY r.score DESC,r.ts,r.player LIMIT 1`,contest);
+  const invite=await get('SELECT code FROM race_tracks WHERE contest=? AND player=?',contest,player);
+  const leader=races[0];
   const own=list.find(r=>r.player===player);
   const counts=await get('SELECT tries FROM attempts WHERE contest=? AND player=?',contest,player);
   const personal=await get('SELECT MAX(score) AS record FROM results WHERE player=?',player);
   const ahead=personal.record==null?null:await get('SELECT COUNT(DISTINCT player) AS n FROM results WHERE score>?',personal.record);
   const row=r=>({...JSON.parse(r.data),rank:r.position,me:r.player===player,name:r.callsign,tries:r.tries,score:r.score});
-  return send({contest,dailyRank:own?.position??null,globalRank:ahead?ahead.n+1:null,
+  return send({contest,invite:invite?.code??null,leader:leader?{name:leader.callsign,score:leader.score,code:leader.code}:null,dailyRank:own?.position??null,globalRank:ahead?ahead.n+1:null,
    tries:counts?.tries??0,record:personal.record,total:list[0]?.total??0,best:own?.score??null,
    rows:list.slice(0,100).map(row),globalRows:global.map(row),globalTotal:global[0]?.total??0},200,headers);
  }
@@ -96,7 +141,17 @@ export async function handleApi(req,env,now=Date.now()){
   if(now-session.started<(out.seconds-1)*1000)return bad('Flight duration does not match the log.');
   // Consume the token and store the best in one transaction. A failed
   // write leaves the original session available for a network retry.
-  const [,used]=await db.batch([
+  // Persist the same winner as the score upsert, atomically. A pilot's
+  // invitation follows their best for this contest, including improvements.
+  const samples=sampleRace(a,data.inputs);
+  const [,,used]=await db.batch([
+   query(`INSERT INTO race_tracks(contest,player,code,samples)
+      SELECT s.contest,s.player,?,? FROM sessions s LEFT JOIN results r USING(contest,player)
+      WHERE s.token=? AND s.player=? AND s.contest=? AND s.used=0
+       AND (r.score IS NULL OR r.score<? OR (r.score=? AND NOT EXISTS
+        (SELECT 1 FROM race_tracks WHERE player=s.player AND contest=s.contest)))
+      ON CONFLICT(contest,player) DO UPDATE SET samples=excluded.samples`,
+     id(),JSON.stringify(samples),data.token,player,contest,out.points,out.points),
    query(`INSERT INTO results(contest,player,callsign,score,data,ts)
      SELECT contest,player,?,?,?,? FROM sessions
      WHERE token=? AND player=? AND contest=? AND used=0
@@ -131,4 +186,16 @@ async function airportWeather(id,now){
  })();
  observations.set(id,{until:now+300000,value});
  try{return send(await value)}catch{if(observations.has(id))observations.get(id).until=now+60000;return bad('No recent METAR available.',503)}
+}
+
+// Four tenths of a second between poses. Never send control masks or account IDs.
+function sampleRace(a,inputs){
+ const s=initial(a),samples=[];
+ const capture=()=>samples.push([s.t,...[s.x,s.h,s.z,s.bank,s.yaw,s.stick].map(x=>Math.round(x*100)/100),s.touch?.z??null]);
+ capture();
+ for(const [mask,count] of inputs)for(let i=0;i<count;i++){
+  step(s,mask,a);
+  if(s.t%12===0||s.end)capture()
+ }
+ return samples
 }
