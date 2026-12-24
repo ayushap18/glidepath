@@ -671,87 +671,6 @@ function coach(s,a){
  return m;
 }
 
-// Pinned to the original shared competition (cca4d7d). Never selected by
-// the modern scoring API, even if a client requests the classic rules.
-
-const classic=(()=>{
-function initial(a){
- const rel=(a.wind-a.heading)*RAD, cross=-a.speed*.51444*Math.sin(rel),head=a.speed*.51444*Math.cos(rel);
- const x=(cross>0?-1:1)*(24+Math.abs(cross)*1.8);
- return {x,z:START,h:pathHeight(START),v:138,thrust:46,t:0,yaw:0,bank:0,stick:0,vs:-3.65,dx:cross,gs:71-head,cross,head,wind:cross,gates:[],touch:null,end:'',points:0,parts:[],braking:false};
-}
-function step(s,m,a){
- if(s.end)return;
- const btn=b=>Number(Boolean(m&b)),turn=btn(2)-btn(1),pitch=btn(8)-btn(4);
- s.t++;const sec=s.t*STEP;
- s.thrust=bound(s.thrust+STEP*28*(btn(16)-btn(32)),0,100);
- const blend=(x,y,k)=>x+(y-x)*Math.min(k*STEP,1);
- s.braking=!!(m&64)&&!!s.touch;
- if(!s.touch){
-  s.wind=s.cross*(1+.085*Math.sin(sec*.53)+.038*Math.sin(sec*1.9));
-  s.bank=blend(s.bank,turn*23,2.5);
-  s.stick=blend(s.stick,pitch,3.2);
-  s.v+=STEP*((s.thrust-46)*.095-(s.v-138)*.043-s.stick*2);
-  const v=s.v*.51444;
-  s.yaw=bound(s.yaw+STEP*(9.81*Math.tan(s.bank*RAD)/Math.max(40,v)/RAD),-32,32);
-  s.dx=Math.sin(s.yaw*RAD)*v+s.wind;s.gs=Math.max(25,Math.cos(s.yaw*RAD)*v-s.head);
-  const trim=-s.gs*.05241+(s.v-138)*.035-.06*Math.abs(s.bank)/20;
-  s.vs=blend(s.vs,trim+s.stick*(s.h<10?bound(-trim-.4,2.1,3.55):4.35),2.7);
-  s.h+=s.vs*STEP;s.z+=s.gs*STEP;s.x+=s.dx*STEP;
-  if(s.gates.length<GATES.length&&s.z>=GATES[s.gates.length]){
-   const err=Math.hypot(s.x/38,(s.h-pathHeight(s.z))/15);
-   s.gates.push({accuracy:bound(1-Math.max(0,err-.24)*.82,0,1),ok:err<=1});
-  }
-  if(s.v<106||s.v>181)s.end=s.v<106?'Stall':'Overspeed';
-  else if(Math.abs(s.x)>380||s.z>a.length-350)s.end='Missed approach';
-  else if(s.h<=0){
-   s.h=0;s.touch={sink:Math.round(Math.abs(s.vs)*196.85),offset:s.x,z:s.z,speed:s.v,bank:s.bank};
-   if(s.z<0)s.end='Short of the runway';
-   else if(Math.abs(s.x)>a.width/2-3)s.end='Outside the runway';
-   else if(Math.abs(s.bank)>9)s.end='Wing strike';
-   else if(s.touch.sink>860)s.end='Hard impact';
-   else if(s.v<116||s.v>163)s.end='Unsafe touchdown speed';
-   s.v=s.gs/.51444;s.vs=0;
-  }
- }else{
-  s.bank=blend(s.bank,0,5);s.stick=blend(s.stick,0,3);
-  s.yaw=blend(s.yaw,turn*4.3,2.6);s.dx=blend(s.dx,Math.sin(s.yaw*RAD)*s.gs,3.8);
-  s.gs=Math.max(0,s.gs+STEP*(s.thrust*.021-.54-(s.braking?3.15:0)));
-  s.v=s.gs/.51444;s.z+=STEP*s.gs;s.x+=STEP*s.dx;
-  if(Math.abs(s.x)>a.width/2-3)s.end='Runway excursion';
-  else if(s.z>a.length)s.end='Runway overrun';
-  else if(s.gs<.25){
-   s.v=s.gs=s.dx=0;s.end='Parked';
-   const td=s.touch,score=(cap,error,free,span)=>Math.round(cap*bound(1-Math.max(0,error-free)/span,0,1));
-   s.parts=[Math.round(s.gates.reduce((x,g)=>x+g.accuracy*100,0)),score(300,td.sink,95,760),score(240,Math.abs(td.offset),.5,a.width/2),score(160,Math.abs(s.z-target(a)),2,190)];
-   s.points=s.parts.reduce((a,b)=>a+b,0);
-  }
- }
- if(!s.end&&s.t>=HZ*135)s.end='Time limit';
-}
-function coach(s,a){
- let m=0;
- if(s.touch){
-  const remain=target(a)-s.z;
-  if(s.thrust>0)m|=32;
-  if(remain<s.gs*s.gs/7.38+1.25)m|=64;
-  if(Math.abs(s.x+s.dx*.55)>1.5)m|=s.x+s.dx*.55>0?1:2;
-  return m;
- }
- const v=s.v*.51444;
- const desired=bound(-s.x/5.6,-9,9);
- const moving=Math.sin(s.yaw*RAD)*v+s.cross+.39*9.81*Math.tan(s.bank*RAD);
- if(Math.abs(desired-moving)>.14)m|=desired>moving?2:1;
- const err=s.h-pathHeight(s.z);
- if(s.h<3.75)m|=8;
- else if(err+.65*(s.vs+s.gs*.0524)>.65)m|=4;
- else if(err+.65*(s.vs+s.gs*.0524)<-.65)m|=8;
- return m;
-}
-
- return {initial,step,coach,replay:(a,inputs)=>replayWith(a,inputs,initial,step)}
-})();
-
 const icons={"Plane":"<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\"/>","PlaneTakeoff":"<path d=\"M2 22h20\"/><path d=\"M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z\"/>","PlaneLanding":"<path d=\"M2 22h20\"/><path d=\"M3.77 10.77 2 9l2-4.5 1.1.55c.55.28.9.84.9 1.45s.35 1.17.9 1.45L8 8.5l3-6 1.05.53a2 2 0 0 1 1.09 1.52l.72 5.4a2 2 0 0 0 1.09 1.52l4.4 2.2c.42.22.78.55 1.01.96l.6 1.03c.49.88-.06 1.98-1.06 2.1l-1.18.15c-.47.06-.95-.02-1.37-.24L4.29 11.15a2 2 0 0 1-.52-.38Z\"/>","Trophy":"<path d=\"M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978\"/><path d=\"M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978\"/><path d=\"M18 9h1.5a1 1 0 0 0 0-5H18\"/><path d=\"M4 22h16\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/><path d=\"M6 9H4.5a1 1 0 0 1 0-5H6\"/>","BookOpen":"<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>","Map":"<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\"/><path d=\"M15 5.764v15\"/><path d=\"M9 3.236v15\"/>","Wind":"<path d=\"M12.8 19.6A2 2 0 1 0 14 16H2\"/><path d=\"M17.5 8a2.5 2.5 0 1 1 2 4H2\"/><path d=\"M9.8 4.4A2 2 0 1 1 11 8H2\"/>","Sunset":"<path d=\"M12 10V2\"/><path d=\"m4.93 10.93 1.41 1.41\"/><path d=\"M2 18h2\"/><path d=\"M20 18h2\"/><path d=\"m19.07 10.93-1.41 1.41\"/><path d=\"M22 22H2\"/><path d=\"m16 6-4 4-4-4\"/><path d=\"M16 18a4 4 0 0 0-8 0\"/>","CloudSun":"<path d=\"M12 2v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"M20 12h2\"/><path d=\"m19.07 4.93-1.41 1.41\"/><path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\"/><path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\"/>","CloudMoon":"<path d=\"M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z\"/><path d=\"M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36\"/>","Moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","Settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","Volume2":"<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>","VolumeX":"<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><line x1=\"22\" x2=\"16\" y1=\"9\" y2=\"15\"/><line x1=\"16\" x2=\"22\" y1=\"9\" y2=\"15\"/>","CircleHelp":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/>","CalendarDays":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/><path d=\"M8 14h.01\"/><path d=\"M12 14h.01\"/><path d=\"M16 14h.01\"/><path d=\"M8 18h.01\"/><path d=\"M12 18h.01\"/><path d=\"M16 18h.01\"/>","Gauge":"<path d=\"m12 14 4-4\"/><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/>","MapPin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>","Radio":"<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\"/><path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\"/><path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\"/><path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","Navigation":"<polygon points=\"3 11 22 2 13 21 11 13 3 11\"/>","Compass":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\"/>","Crosshair":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"/><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"/><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"/><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"/>","Flag":"<path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\"/>","Timer":"<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>","X":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","Play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>","Pause":"<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/>","RotateCcw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","Download":"<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>","Upload":"<path d=\"M12 3v12\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>","ChevronDown":"<path d=\"m6 9 6 6 6-6\"/>","ChevronRight":"<path d=\"m9 18 6-6-6-6\"/>","ChevronLeft":"<path d=\"m15 18-6-6 6-6\"/>","CircleCheck":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","CircleAlert":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>","FileJson":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1\"/><path d=\"M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1\"/>","Trash2":"<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","Menu":"<path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/>","Check":"<path d=\"M20 6 9 17l-5-5\"/>","LogOut":"<path d=\"m16 17 5-5-5-5\"/><path d=\"M21 12H9\"/><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/>","User":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>","Star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>","Award":"<path d=\"m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526\"/><circle cx=\"12\" cy=\"8\" r=\"6\"/>","ShieldCheck":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>","Clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>","Maximize":"<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"/><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"/><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"/><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"/>","Minimize":"<path d=\"M8 3v3a2 2 0 0 1-2 2H3\"/><path d=\"M21 8h-3a2 2 0 0 1-2-2V3\"/><path d=\"M3 16h3a2 2 0 0 1 2 2v3\"/><path d=\"M16 21v-3a2 2 0 0 1 2-2h3\"/>","Plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","Minus":"<path d=\"M5 12h14\"/>","Lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","Globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>","TowerControl":"<path d=\"M18.2 12.27 20 6H4l1.8 6.27a1 1 0 0 0 .95.73h10.5a1 1 0 0 0 .96-.73Z\"/><path d=\"M8 13v9\"/><path d=\"M16 22v-9\"/><path d=\"m9 6 1 7\"/><path d=\"m15 6-1 7\"/><path d=\"M12 6V2\"/><path d=\"M13 2h-2\"/>","SlidersHorizontal":"<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>","Mountain":"<path d=\"m8 3 4 8 5-5 5 15H2L8 3z\"/>","Users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>","CircleDot":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>","Eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","ChartNoAxesColumn":"<path d=\"M5 21v-6\"/><path d=\"M12 21V3\"/><path d=\"M19 21V9\"/>","List":"<path d=\"M3 5h.01\"/><path d=\"M3 12h.01\"/><path d=\"M3 19h.01\"/><path d=\"M8 5h13\"/><path d=\"M8 12h13\"/><path d=\"M8 19h13\"/>","ClipboardList":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>","Activity":"<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\"/>","Keyboard":"<path d=\"M10 8h.01\"/><path d=\"M12 12h.01\"/><path d=\"M14 8h.01\"/><path d=\"M16 12h.01\"/><path d=\"M18 8h.01\"/><path d=\"M6 8h.01\"/><path d=\"M7 16h10\"/><path d=\"M8 12h.01\"/><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/>","Move":"<path d=\"M12 2v20\"/><path d=\"m15 19-3 3-3-3\"/><path d=\"m19 9 3 3-3 3\"/><path d=\"M2 12h20\"/><path d=\"m5 9-3 3 3 3\"/><path d=\"m9 5 3-3 3 3\"/>","Camera":"<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>","Gamepad2":"<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\"/><line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\"/><line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\"/><line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\"/><path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z\"/>","Radar":"<path d=\"M19.07 4.93A10 10 0 0 0 6.99 3.34\"/><path d=\"M4 6h.01\"/><path d=\"M2.29 9.62A10 10 0 1 0 21.31 8.35\"/><path d=\"M16.24 7.76A6 6 0 1 0 8.23 16.67\"/><path d=\"M12 18h.01\"/><path d=\"M17.99 11.66A6 6 0 0 1 15.77 16.67\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"m13.41 10.59 5.66-5.66\"/>","Waypoints":"<path d=\"m10.586 5.414-5.172 5.172\"/><path d=\"m18.586 13.414-5.172 5.172\"/><path d=\"M6 12h12\"/><circle cx=\"12\" cy=\"20\" r=\"2\"/><circle cx=\"12\" cy=\"4\" r=\"2\"/><circle cx=\"20\" cy=\"12\" r=\"2\"/><circle cx=\"4\" cy=\"12\" r=\"2\"/>","Route":"<circle cx=\"6\" cy=\"19\" r=\"3\"/><path d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\"/><circle cx=\"18\" cy=\"5\" r=\"3\"/>","Medal":"<path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\"/><path d=\"M11 12 5.12 2.2\"/><path d=\"m13 12 5.88-9.8\"/><path d=\"M8 7h8\"/><circle cx=\"12\" cy=\"17\" r=\"5\"/><path d=\"M12 18v-2h-.5\"/>","CloudSunRain":"<path d=\"M12 2v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"M20 12h2\"/><path d=\"m19.07 4.93-1.41 1.41\"/><path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\"/><path d=\"M3 20a5 5 0 1 1 8.9-4H13a3 3 0 0 1 2 5.24\"/><path d=\"M11 20v2\"/><path d=\"M7 19v2\"/>","Satellite":"<path d=\"m13.5 6.5-3.148-3.148a1.205 1.205 0 0 0-1.704 0L6.352 5.648a1.205 1.205 0 0 0 0 1.704L9.5 10.5\"/><path d=\"M16.5 7.5 19 5\"/><path d=\"m17.5 10.5 3.148 3.148a1.205 1.205 0 0 1 0 1.704l-2.296 2.296a1.205 1.205 0 0 1-1.704 0L13.5 14.5\"/><path d=\"M9 21a6 6 0 0 0-6-6\"/><path d=\"M9.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l4.296-4.296a1.205 1.205 0 0 0 0-1.704l-2.296-2.296a1.205 1.205 0 0 0-1.704 0z\"/>","Signal":"<path d=\"M2 20h.01\"/><path d=\"M7 20v-4\"/><path d=\"M12 20v-8\"/><path d=\"M17 20V8\"/><path d=\"M22 4v16\"/>","Ruler":"<path d=\"M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z\"/><path d=\"m14.5 12.5 2-2\"/><path d=\"m11.5 9.5 2-2\"/><path d=\"m8.5 6.5 2-2\"/><path d=\"m17.5 15.5 2-2\"/>","Target":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","RefreshCw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","Sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","CloudFog":"<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 17H7\"/><path d=\"M17 21H9\"/>","Calendar":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/>","Clock3":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6h4\"/>"};
 
 // Camera space in metres. The airframe, landscape, runway and gates share one projection.
@@ -2253,7 +2172,7 @@ function drawDeck(c,w,h,a,board,log,pilot,ready,accelerated,external=false){
  const trackW=shortW-38,trackY=lastY+cardH-47;
  rect(lx,trackY,trackW,3,1.5,'#373737');
  if(rank.fraction)rect(lx,trackY,trackW*rank.fraction,3,1.5,aqua);
- const stats=board.classic?[['Starts here',board.tries??0],['Best today',board.best??'—'],['Pilots today',board.total],['Daily rank',rankText(board.dailyRank)]]:[['Tries today',board.tries??0],['Best today',board.best??'—'],['All-time best',board.record??'—'],[OFFLINE?'Device rank':'Global rank',rankText(OFFLINE?board.dailyRank:board.globalRank)]];
+ const stats=[['Tries today',board.tries??0],['Best today',board.best??'—'],['All-time best',board.record??'—'],[OFFLINE?'Device rank':'Global rank',rankText(OFFLINE?board.dailyRank:board.globalRank)]];
  stats.forEach(([k,v],i)=>{
   const row=(cardH-102)/stats.length,y=lastY+45+(i+.5)*row;
   txt(k,lx,y,14,'#c6d5e4',500);
@@ -2956,12 +2875,6 @@ async function refreshBoard(){
   const request=++boardRequest,b=await api('board');
   if(request!==boardRequest)return;
   if(b.contest!==state.contest){if(state.view==='home')return boot();return}
-  if(state.rules==='classic'){
-   b.classic=true;
-   const attempts=load('attempts',{});
-   b.tries=attempts.contest===b.contest?attempts.tries:0;
-   b.dailyRank=b.rows.find(row=>row.me)?.rank??null;
-  }
   state.board=b
  }
  else{
@@ -2977,7 +2890,7 @@ async function refreshBoard(){
 }
 async function boot(){
  boardRequest++;state.ready=false;
- try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0,classic:r.rules==='classic'};home();if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}await refreshBoard()}
+ try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0};home();if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}await refreshBoard()}
  catch(e){home();toast('Could not connect to the flight server. Retry when connected.')}
 }
 setInterval(countdown,1000);
@@ -3041,14 +2954,21 @@ function setupPilot(fly=false){
  }
 }
 function boardHTML(){
- const {rows,total,tries,best,record}=state.board;
- return '<div class="personal">'+[[state.rules==='classic'?'Starts here':'Tries today',tries??0],['Best today',best??'—'],[state.board.classic?'Pilots today':'All-time best',state.board.classic?total:record??'—']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
- '<div class="places"><span>'+(OFFLINE?'Device':'Daily')+' rank <b>'+rankText(state.board.dailyRank)+'</b></span>'+(OFFLINE||state.board.classic?'':'<span>Global rank <b>'+rankText(state.board.globalRank)+'</b></span>')+'</div>'+
- '<div class="boardInfo"><b>'+state.a.iata+' · RWY '+state.a.runway+'</b><span>'+total+' pilot'+(total===1?'':'s')+'</span></div>'+
- (rows.length?'<div class="scoreRow caption"><span>Rank</span><span>Pilot / Country</span><span>'+(state.board.classic?'Gates':'Tries')+'</span><span>Best</span></div>'+rows.map(r=>'<div class="scoreRow '+(r.me?'mine':'')+'"><b>'+r.rank+'</b><strong>'+esc(r.name)+(r.me?' <small>You</small>':'')+'<small class="nation">'+esc(countryLabel(r.country))+'</small></strong><span>'+ (state.board.classic?r.gates+'/3':r.tries??'—')+'</span><b>'+r.score+'</b></div>').join(''):'<div class="empty">'+icon('Trophy',40)+'<h3>Be first to land</h3><p>Complete today’s flight to set the first score.</p></div>')+
- '<p class="note">Only Daily Challenge starts count as tries. '+(state.rules==='classic'?'Shared classic rules. Starts are counted on this device. The server reports the top 100 daily scores only.':OFFLINE?'Scores stay in this browser.':'Top 100 verified daily scores. Earlier scores win daily ties. Global rank compares each pilot’s all-time best. Equal best scores share a rank.')+'</p>';
+ const b=state.board,global=!OFFLINE&&state.globalBoard;
+ const rows=global?(b.globalRows||[]):b.rows,total=global?(b.globalTotal||0):b.total;
+ const tabs=OFFLINE?'':'<div class="buttons">'+[['dailyBoard','Daily'],['globalBoard','Global']].map(([action,title])=>
+  '<button class="'+((title==='Global')===global?'primary':'secondary')+'" data-act="'+action+'">'+title+'</button>').join('')+'</div>';
+ return '<div class="personal">'+[['Tries today',b.tries??0],['Best today',b.best??'—'],['All-time best',b.record??'—']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
+ '<div class="places"><span>'+(OFFLINE?'Device':'Daily')+' rank <b>'+rankText(b.dailyRank)+'</b></span>'+(OFFLINE?'':'<span>Global rank <b>'+rankText(b.globalRank)+'</b></span>')+'</div>'+tabs+
+ '<div class="boardInfo"><b>'+(global?'All airports · All time':esc(state.a.iata)+' · RWY '+esc(state.a.runway))+'</b><span>'+total+' pilot'+(total===1?'':'s')+'</span></div>'+
+ (rows.length?'<div class="scoreRow caption"><span>Rank</span><span>Pilot / Country</span><span>Tries</span><span>Best</span></div>'+rows.map(r=>'<div class="scoreRow '+(r.me?'mine':'')+'"><b>'+r.rank+'</b><strong>'+esc(r.name)+(r.me?' <small>You</small>':'')+'<small class="nation">'+esc(countryLabel(r.country))+(r.legacy?' · Classic':'')+'</small></strong><span>'+(r.tries??'—')+'</span><b>'+r.score+'</b></div>').join(''):'<div class="empty">'+icon('Trophy',40)+'<h3>Be first to land</h3><p>Complete today’s flight to set the first score.</p></div>')+
+ '<p class="note">'+(OFFLINE?'Scores stay in this browser.':(global?'Top 100 all-time bests. Equal scores share a rank. Tries include all tracked daily starts.':'Top 100 daily bests. Earlier scores win ties. Each daily start counts as a try.')+(rows.some(r=>r.legacy)?' Classic scores predate try tracking.':''))+'</p>';
 }
-function board(){modal('board','Daily leaderboard','<p>'+titleDay(state.a.day)+'</p><section id="rankings">'+boardHTML()+'</section><button class="primary full" data-act="fly">Fly challenge</button>');refreshBoard().catch(()=>toast('Could not refresh standings.'))}
+function board(){
+ state.globalBoard=false;
+ modal('board',OFFLINE?'Daily leaderboard':'Leaderboard','<p>'+titleDay(state.a.day)+'</p><section id="rankings">'+boardHTML()+'</section><button class="primary full" data-act="fly">Fly challenge</button>');
+ refreshBoard().catch(()=>toast('Could not refresh standings.'))
+}
 function logBook(){
  const rows=load('log',[]);
  modal('book','Flight logbook','<p>Last 60 manual flights on this device</p>'+(rows.length?rows.map(r=>'<div class="logRow"><div><b>'+esc(r.city)+' · '+esc(r.runway)+'</b><p>'+esc(r.day)+' · '+esc(flightModes[r.mode]?.[0]||'Daily')+' · '+(r.end==='Parked'?r.sink+' fpm · '+Math.abs(r.offset)+' m off':esc(r.end))+'</p></div><strong>'+r.points+'</strong></div>').join(''):'<div class="empty">'+icon('BookOpen',40)+'<h3>Your logbook is clear</h3><p>Your first approach will appear here.</p></div>')+'<button class="secondary full" data-act="home">Back to flight deck</button>')
@@ -3126,11 +3046,12 @@ function act(id,el){
   case 'schedule':return commitSchedule();
   case 'plate':if(state.view==='flight')pause(false);return plate();
   case 'guide':return guide();
+  case 'globalBoard':case 'dailyBoard':state.globalBoard=el.dataset.act==='globalBoard';$('#rankings').innerHTML=boardHTML();return;
   case 'board':if(state.view==='result')home();return board();
   case 'book':return logBook();
   case 'awards':return showAwards();
   case 'career':return showCareer();
-  case 'online':return location.assign('https://glidepath-aviation.wryjellyfish16.chatgpt.site/');
+  case 'online':return location.assign('https://glidepath-3d.pages.dev/');
   case 'fly':return start(false);
   case 'demo':return start(true);
   case 'pause':return pause(true);
@@ -3265,7 +3186,7 @@ function resume(){if(!paused||state.view!=='flight')return;paused=false;clock=pe
 function padButton(key,label,text){return '<button data-key="'+key+'" aria-label="'+label+'" title="'+label+'">'+text+'</button>'}
 let activeRules,activeDaily,pendingFlight;
 function dailyModel(){
- return state.rules==='classic'?classic:{initial,step,coach,replay}
+ return {initial,step,coach,replay}
 }
 async function start(demo){
  const ranked=!demo&&!state.practice;
@@ -3278,17 +3199,20 @@ async function start(demo){
   let daily=null;
   if(!OFFLINE&&ranked){
    const {contest,rules,a}=state;
-   if(rules!==RULES&&rules!=='classic')throw Error('Daily rules unavailable. Reload the flight deck.');
+   if(rules!==RULES)throw Error('Daily rules unavailable. Reload the flight deck.');
    const session=await api('start',{contest,rules});
    if(contest!==state.contest||rules!==state.rules||state.practice||!session.token||
-      (session.rules??'classic')!==rules)throw Error('Daily rules changed. Reload the flight deck.');
+      session.rules!==rules)throw Error('Daily rules changed. Reload the flight deck.');
    daily={contest,rules,token:session.token,a:{...a}};
+   state.board.tries=session.tries;
   }
   else if(OFFLINE&&ranked&&state.a.day!==istDay()){await boot();return toast('A new challenge just opened.')}
   if(ranked){
    boardRequest++;
-   state.board.tries=(state.board.tries||0)+1;
-   if(OFFLINE||state.rules==='classic')save('attempts',{contest:state.contest,tries:state.board.tries})
+   if(OFFLINE){
+    state.board.tries=(state.board.tries||0)+1;
+    save('attempts',{contest:state.contest,tries:state.board.tries})
+   }
   }
   activeDaily=daily;
   activeRules=state.practice?{initial,step,coach,replay}:dailyModel();

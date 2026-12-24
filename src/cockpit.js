@@ -64,7 +64,7 @@ function resume(){if(!paused||state.view!=='flight')return;paused=false;clock=pe
 function padButton(key,label,text){return '<button data-key="'+key+'" aria-label="'+label+'" title="'+label+'">'+text+'</button>'}
 let activeRules,activeDaily,pendingFlight;
 function dailyModel(){
- return state.rules==='classic'?classic:{initial,step,coach,replay}
+ return {initial,step,coach,replay}
 }
 async function start(demo){
  const ranked=!demo&&!state.practice;
@@ -77,17 +77,20 @@ async function start(demo){
   let daily=null;
   if(!OFFLINE&&ranked){
    const {contest,rules,a}=state;
-   if(rules!==RULES&&rules!=='classic')throw Error('Daily rules unavailable. Reload the flight deck.');
+   if(rules!==RULES)throw Error('Daily rules unavailable. Reload the flight deck.');
    const session=await api('start',{contest,rules});
    if(contest!==state.contest||rules!==state.rules||state.practice||!session.token||
-      (session.rules??'classic')!==rules)throw Error('Daily rules changed. Reload the flight deck.');
+      session.rules!==rules)throw Error('Daily rules changed. Reload the flight deck.');
    daily={contest,rules,token:session.token,a:{...a}};
+   state.board.tries=session.tries;
   }
   else if(OFFLINE&&ranked&&state.a.day!==istDay()){await boot();return toast('A new challenge just opened.')}
   if(ranked){
    boardRequest++;
-   state.board.tries=(state.board.tries||0)+1;
-   if(OFFLINE||state.rules==='classic')save('attempts',{contest:state.contest,tries:state.board.tries})
+   if(OFFLINE){
+    state.board.tries=(state.board.tries||0)+1;
+    save('attempts',{contest:state.contest,tries:state.board.tries})
+   }
   }
   activeDaily=daily;
   activeRules=state.practice?{initial,step,coach,replay}:dailyModel();

@@ -1,79 +1,49 @@
-import {RULES,replay} from '../src/flight.js';
-import {classic} from '../src/classic.js';
+import {handleApi} from './api.js';
+import {istDay} from '../src/flight.js';
 
-// Recognize only the original unversioned contest IDs from this upstream.
-function serverRules(day){
- if(day.rules===RULES&&day.contest.startsWith(day.a.day+'@'+RULES+'-'))return RULES;
- if(day.rules===undefined&&day.contest.startsWith(day.a.day+'@')&&/^\d{4}-\d{2}-\d{2}@(v1|[a-f0-9-]{36})$/.test(day.contest))return 'classic';
- throw Error('Unknown daily rules');
+// The previous host never exported pilot IDs. Its own cookie-bound "me"
+// flag is the only basis for associating an archived result with a pilot.
+const previous='https://glidepath-aviation.wryjellyfish16.chatgpt.site';
+const migrationDay='2026-12-24';
+export async function restoreClassic(db,player){
+ const contest='legacy:'+migrationDay;
+ const existing=await db.prepare('SELECT player FROM results WHERE contest=? AND player=?').bind(contest,player).first();
+ if(existing)return;
+ const response=await fetch(previous+'/api/board',{
+  headers:{cookie:'gp_id='+player,accept:'application/json'},
+  redirect:'error',cache:'no-store',signal:AbortSignal.timeout(2500)
+ });
+ if(!response.ok)return;
+ const board=await response.json();
+ if(board.contest!==migrationDay+'@v1')return;
+ const own=board.rows.find(row=>row.me===true);
+ if(!own)return;
+ const candidates=await db.prepare('SELECT player,data FROM results WHERE contest=? AND score=? AND callsign=?').bind(contest,own.score,own.name).all();
+ const matches=candidates.results.filter(row=>{
+  const data=JSON.parse(row.data);
+  return ['sink','offset','touch','stop','seconds','gates','parts'].every(k=>JSON.stringify(data[k])===JSON.stringify(own[k]))
+ });
+ if(matches.length!==1||!matches[0].player.startsWith('classic:'))return;
+ await db.prepare('UPDATE OR IGNORE results SET player=? WHERE contest=? AND player=?').bind(player,contest,matches[0].player).run()
 }
-const changed=()=>Response.json({error:'Daily flight rules changed. Reload before starting another challenge.'},{status:409});
-// Keep the same daily challenges and rankings on both domains.
-const upstream = 'https://glidepath-aviation.wryjellyfish16.chatgpt.site';
-const routes = new Set(['GET /api/day','GET /api/board','POST /api/start',
-  'POST /api/finish','GET /api/schedule','POST /api/schedule']);
-const fail = status => Response.json({error:'Flight service unavailable.'},{status});
 
 export default {
-  async fetch(request, env) {
-    const {origin, pathname, search} = new URL(request.url);
-    if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
-    const {method, headers} = request;
-    if (!routes.has(method+' '+pathname)) return fail(404);
-    if (headers.get('sec-fetch-site') === 'cross-site' ||
-        ((method === 'POST' || headers.has('origin')) && headers.get('origin') !== origin)) return fail(403);
-
-    // Never forward browser identity headers, unrelated cookies or redirects.
-    const outgoing = new Headers({Accept:'application/json'});
-    const player = headers.get('cookie')?.match(/(?:^|;\s*)gp_id=([a-f0-9-]{36})(?:;|$)/);
-    if (player) outgoing.set('cookie','gp_id='+player[1]);
-    if (pathname === '/api/schedule' && headers.has('x-admin-key'))
-      outgoing.set('x-admin-key', headers.get('x-admin-key'));
-    if (method === 'POST') {
-      outgoing.set('content-type','application/json');
-      outgoing.set('origin', upstream);
-    }
-    try {
-      let body=request.body;
-      if(pathname==='/api/start'||pathname==='/api/finish'){
-        if(!body)return fail(400);
-        const reader=body.getReader(),decoder=new TextDecoder();
-        let raw='',size=0;
-        for(;;){
-          const {value,done}=await reader.read();
-          if(done)break;
-          if((size+=value.length)>55000)return fail(413);
-          raw+=decoder.decode(value,{stream:true});
-        }
-        body=raw+decoder.decode();
-        let data;
-        try{data=JSON.parse(body)}catch{return fail(400)}
-        const info=await fetch(upstream+'/api/day',{redirect:'error',cache:'no-store'});
-        if(!info.ok)return fail(502);
-        const day=await info.json(),rules=serverRules(day);
-        if(data?.rules!==rules||data.contest!==day.contest)return changed();
-        // Diagnose exact replay failures, then pass the unchanged log to the
-        // authoritative server for session, duration, replay and record checks.
-        if(pathname==='/api/finish'){
-          try{(rules==='classic'?classic.replay:replay)(day.a,data.inputs)}
-          catch(e){return Response.json({error:e.message},{status:400})}
-        }
-      }
-      const result = await fetch(upstream+pathname+search, {
-        method, headers:outgoing, body, redirect:'manual'
-      });
-      if (!result.headers.get('content-type')?.startsWith('application/json') ||
-          (result.status >= 300 && result.status < 400)) return fail(502);
-      const response = new Headers({'content-type':'application/json','cache-control':'no-store'});
-      const id = result.headers.get('set-cookie')?.match(/(?:^|,\s*)gp_id=([a-f0-9-]{36});/);
-      if (id) response.set('set-cookie','gp_id='+id[1]+'; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax; Secure');
-      if(result.ok&&pathname==='/api/day'){
-        const day=await result.json();
-        return Response.json({...day,rules:serverRules(day)},{headers:response});
-      }
-      return new Response(result.body, {status:result.status, headers:response});
-    } catch {
-      return fail(502);
-    }
+ async fetch(request,env){
+  const {origin,pathname}=new URL(request.url);
+  if(!pathname.startsWith('/api/'))return env.ASSETS.fetch(request);
+  const headers=request.headers;
+  if(headers.get('sec-fetch-site')==='cross-site'||
+    ((request.method==='POST'||headers.has('origin'))&&headers.get('origin')!==origin))
+   return Response.json({error:'Same-origin requests only.'},{status:403});
+  try{
+   if(pathname==='/api/day'&&istDay()===migrationDay){
+    const player=headers.get('cookie')?.match(/(?:^|;\s*)gp_id=([a-f0-9-]{36})(?:;|$)/)?.[1];
+    if(player)await restoreClassic(env.DB,player).catch(()=>{});
+   }
+   // No trust in user-supplied identity headers on the Pages domain.
+   return await handleApi(request,{DB:env.DB,ADMIN_KEY:env.ADMIN_KEY})
+  }catch{
+   return Response.json({error:'Leaderboard temporarily unavailable.'},{status:503})
   }
+ }
 };

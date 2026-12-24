@@ -286,7 +286,7 @@ function drawDeck(c,w,h,a,board,log,pilot,ready,accelerated,external=false){
  const trackW=shortW-38,trackY=lastY+cardH-47;
  rect(lx,trackY,trackW,3,1.5,'#373737');
  if(rank.fraction)rect(lx,trackY,trackW*rank.fraction,3,1.5,aqua);
- const stats=board.classic?[['Starts here',board.tries??0],['Best today',board.best??'—'],['Pilots today',board.total],['Daily rank',rankText(board.dailyRank)]]:[['Tries today',board.tries??0],['Best today',board.best??'—'],['All-time best',board.record??'—'],[OFFLINE?'Device rank':'Global rank',rankText(OFFLINE?board.dailyRank:board.globalRank)]];
+ const stats=[['Tries today',board.tries??0],['Best today',board.best??'—'],['All-time best',board.record??'—'],[OFFLINE?'Device rank':'Global rank',rankText(OFFLINE?board.dailyRank:board.globalRank)]];
  stats.forEach(([k,v],i)=>{
   const row=(cardH-102)/stats.length,y=lastY+45+(i+.5)*row;
   txt(k,lx,y,14,'#c6d5e4',500);

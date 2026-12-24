@@ -4,7 +4,7 @@
 
 **Seven Indian airports. Three gates. One perfect landing.**
 
-[**Play online**](https://glidepath-aviation.wryjellyfish16.chatgpt.site/) · [Practice](https://ayushap18.github.io/glidepath/) · [Fly offline](Glidepath-3D-v2.1.0.html) · [Read the instruments](#read-the-instruments) · [Chase 1000](#chase-1000) · [Host a leaderboard](docs/hosting.md)
+[**Play online**](https://glidepath-3d.pages.dev/) · [Practice](https://ayushap18.github.io/glidepath/) · [Fly offline](Glidepath-3D-v2.1.0.html) · [Read the instruments](#read-the-instruments) · [Chase 1000](#chase-1000) · [Host a leaderboard](docs/hosting.md)
 
 <img src="docs/images/mumbai-27.jpg" alt="A twin jet crossing the approach lights over Mumbai at sunset, with runway 27 just ahead" width="100%">
 
@@ -18,7 +18,7 @@ You're 2.48 km from the runway at 142 knots. The wind is pushing you left. The n
 
 ## Take the controls
 
-**[Fly on GitHub Pages](https://ayushap18.github.io/glidepath/)** for instant play. Scores and airport edits are saved in your browser. Choose **Play online** to open the [shared daily challenge](https://glidepath-aviation.wryjellyfish16.chatgpt.site/). Set your callsign in Pilot settings. Only the owner can publish new airports from the online Airport desk.
+**[Fly on GitHub Pages](https://ayushap18.github.io/glidepath/)** for instant play. Scores and airport edits are saved in your browser. Choose **Play online** to open the [shared daily challenge](https://glidepath-3d.pages.dev/). Set your callsign in Pilot settings. Only the owner can publish new airports from the online Airport desk.
 
 **Play in one file.** Open [Glidepath-3D-v2.1.0.html](Glidepath-3D-v2.1.0.html) on GitHub, choose **Download raw file**, then open the saved file in a browser. Look for **Glidepath 3D · v2.1.0** in **Pilot settings**. Drag the SKYLINE jet on the flight deck to orbit it on WebGL 2 devices, or select **3D view** to inspect it full screen. The aircraft, scenery and instruments are included. Your logbook and offline scores stay in that browser.
 
@@ -99,7 +99,7 @@ npm start
 
 Open [the local flight deck](http://127.0.0.1:4273). The loopback server gives the operator airport editing access and stores scores in SQLite. Keep this mode local. For a shared board, follow the [hosting guide](docs/hosting.md).
 
-**How a ranked flight works** · The browser records your controls. The server flies them again at 30 steps per second and calculates the score. Each pilot keeps their best completed flight per contest. Earlier scores win ties. Instructor demos stay off the board.
+**How a ranked flight works** · The browser records your controls. The server flies them again at 30 steps per second and calculates the score. Each pilot keeps their best completed flight per contest. Earlier scores win daily ties. The Global tab shows one all-time best per pilot, with shared ranks for tied scores. Tries count server-confirmed Daily Challenge starts, including unsuccessful approaches. The daily board resets at midnight IST. Practice and instructor demos stay off the board.
 
 <details>
 <summary><strong>Build the standalone game and Worker</strong></summary>
