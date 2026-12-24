@@ -317,3 +317,37 @@ dialog.movie{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh
 #ghostHud{position:absolute;top:calc(var(--top) + 105px);left:2vw;font:500 clamp(10px,1.2vw,14px) Mono;padding:7px 10px;background:#031b18dd;color:#7dffdc;border-radius:6px;pointer-events:none}
 .cleanView #ghostHud{display:none}
 @media(max-width:500px){.raceHero,#radar{padding:12px}.raceHero h3{font-size:17px}.radarLegend{font-size:10px}.leagueTabs{gap:1px}}
+
+/* Pilot service record and instrument debrief */
+.service{background:linear-gradient(120deg,#0c2524,#101717 67%,#152124);padding:17px 19px;border:1px solid #2b5951;border-radius:12px}
+.service>small,.duty small,.passportGrid small{color:#80ebcf;font:500 11px Mono;letter-spacing:.07em;text-transform:uppercase}
+.service progress{width:100%;height:7px;accent-color:var(--teal);margin:12px 0 4px}
+.serviceStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin-top:16px}
+.serviceStats span{color:#afd1ca;font-size:12px}
+.serviceStats b{display:block;font:600 clamp(12px,2.6vw,17px) Mono;color:#fff;margin-top:4px}
+.dutyTabs{grid-template-columns:1fr .85fr 1.3fr 1fr}
+.duty{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 0;border-bottom:1px solid #313638}
+.duty h3,.debrief h3{margin:6px 0;font-size:18px;letter-spacing:-.02em}
+.duty p,.debrief .advice{font-size:14px;line-height:1.45;margin:5px 0}
+.duty button{min-width:92px;padding:0 12px}
+.duty button:disabled{opacity:.53;cursor:default}
+.passportGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.passportGrid div{display:flex;flex-direction:column;gap:5px;text-align:center;justify-content:center;align-items:center;border:1px dashed #3d4647;background:#101213;border-radius:11px;padding:13px 4px;overflow-wrap:anywhere;color:#a2aeb1;font-size:13px}
+.passportGrid b{font:600 24px Mono;letter-spacing:.06em}
+.passportGrid div:not(.stamped) small{color:#a2aeb1}
+.passportGrid .stamped{color:#82eed4;border:3px double #72dec6;background:#123029}
+.passportGrid small{font-size:10px}
+#dutyAlert{position:absolute;top:calc(var(--top) + 106px);left:2%;pointer-events:none;color:var(--teal);background:#050d0deb;border:1px solid #37615d;border-radius:6px;padding:7px 10px;font:500 12px Mono}
+#dutyAlert.warning{color:#ffac81;background:#2c1108ed;border-color:#e57947}
+.debrief svg{display:block;width:100%;height:auto}
+.debrief h3{margin-top:20px}
+.advice{border-left:2px solid #71dcc6;background:#101917;padding:10px 13px}
+#comparison:not(:empty){margin-top:14px;line-height:1.5;font-size:14px;color:#ffb383}
+.trace{background:#0c1415;border-radius:8px;border:1px solid #263635;padding-top:10px;margin:8px 0}
+.trace header{display:flex;justify-content:space-between;padding:0 14px;font-size:14px}
+.trace output,.debrief .places output{font:500 13px Mono;color:#81ebcf}
+.traceLegend{font:500 12px Mono;color:var(--teal);text-align:center}
+.traceLegend span{color:#b4a2ff}.traceLegend em{font-style:normal;color:#ffa158}.traceLegend strong{color:white}
+.debrief input[type=range]{width:100%;height:28px;accent-color:var(--teal);padding:0;cursor:ew-resize}
+@media(max-width:500px){.passportGrid{grid-template-columns:1fr 1fr}.duty{gap:8px}.duty button{min-width:63px;font-size:13px}.service{padding:12px}.serviceStats{gap:12px 5px}.traceLegend{font-size:10px}.trace header,.trace output{font-size:12px}.dutyTabs button{font-size:10px}#dutyAlert{top:125px;font-size:10px}}
+@media(max-height:500px){#dutyAlert{top:46px;font-size:10px;max-width:25%}}

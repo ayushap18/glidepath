@@ -233,6 +233,13 @@ function drawDeck(c,w,h,a,board,log,pilot,ready,accelerated,external=false){
  label(level.toUpperCase(),x+24,infoY,11,levelColor);
  line(c,x+81,infoY-6,x+81,infoY+6,'#ffffff42');
  label('TWIN-ENGINE JET',x+95,infoY,11,'#c5d5e8');
+ {
+  const X=vx+15,Y=top+18;
+  rect(X,Y,104,34,6,'#0b1016ef','#a4bfea88');
+  iconAt('Award',X+17,Y+17,16,aqua);
+  txt('Career',X+32,Y+17,14,ice,620);
+  hit('service','Pilot career',X,Y,104,34)
+ }
  if(!OFFLINE){
   const X=right-142,Y=top+18;
   rect(X,Y,124,34,6,'#061715ed','#81e7cb99');

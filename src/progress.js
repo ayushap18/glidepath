@@ -58,9 +58,9 @@ function showCareer(){
  modal('career','Pilot progression',rankMeter(snap)+'<div class="personal">'+
  [['Landings',p.landings],['Day streak',streak.current],['Longest streak',streak.longest]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
  '<p class="note">Complete one successful Daily Challenge landing each day to extend your streak. The day resets at midnight IST. Demos do not count.</p>'+
- '<p class="note">Earn 1 XP per 10 points on successful Daily Challenge landings. Your progress and achievements stay in this browser.</p>'+
+ '<p class="note">Earn 1 XP per 10 points on successful Daily Challenge landings. Career tasks also award XP on first completion. Your progress stays in this browser.</p>'+
  [0,250,1000,3000].map(n=>'<div class="places">'+pilotRank(n).name+'<b>'+(n<=snap.xp?'✓ ':'')+n+' XP</b></div>').join('')+
- '<button class="secondary full" data-act="awards">View achievements</button>')
+ '<button class="secondary full" data-act="awards">View achievements</button><button class="primary full" data-act="service">Open pilot career</button>')
 }
 function showAwards(){
  const {awards,earned}=pilotSnapshot();
@@ -84,5 +84,5 @@ function renderCareer(width){
  '<span class="week">'+week.map(d=>'<span title="'+d+'" class="'+(p.days.includes(d)?'won':d===day?'today':'')+'">'+titleDay(d).slice(0,2)+'</span>').join('')+'</span><small>'+(streak.done?'Today’s landing complete':'Land today to '+(streak.current?'extend':'start')+' your streak')+'</small>')+
  tile('awards','Medal','Achievements','<span class="streakCount">'+earned+' <small>of '+awards.length+' earned</small></span>'+
  '<span class="badges">'+awards.map(([glyph,title,goal,won])=>'<span title="'+title+' · '+goal+'" class="'+(won?'won':'')+'">'+icon(glyph,17)+'</span>').join('')+'</span><small>'+(awards.find(a=>!a[3])?.[2]||'All achievements earned')+'</small>')+
- tile('book','BookOpen','Recent flights',recent.length?recent.map(r=>'<span class="recent"><span>'+esc(r.city)+'<small>'+esc(r.day)+' · '+esc(flightModes[r.mode]?.[0]||'Daily')+' · '+esc(r.end)+'</small></span><b>'+(r.end==='Parked'?r.points:'—')+'</b></span>').join(''):'<span class="emptyFlights">'+icon('PlaneTakeoff',27)+'<small>Your last three manual flights will appear here.</small></span>')
+ tile('book','BookOpen','Recent flights',recent.length?recent.map(r=>'<span class="recent"><span>'+esc(r.city)+'<small>'+esc(r.day)+' · '+esc(modeTitle(r.mode))+' · '+esc(r.end)+'</small></span><b>'+(r.end==='Parked'?r.points:'—')+'</b></span>').join(''):'<span class="emptyFlights">'+icon('PlaneTakeoff',27)+'<small>Your last three manual flights will appear here.</small></span>')
 }

@@ -34,7 +34,7 @@ function showcase(){
  }
  return {airport:a,controls,rules:RULES,points:s.points,end:s.end,demo:true}
 }
-function cinema(film){
+function cinema(film,startTick){
  const {frames,touch}=filmFrames(film),a=film.airport,last=frames.length-1;
  const marker=touch<0?last:touch,scene=makeScene(a);
  const movie=document.createElement('dialog');
@@ -44,7 +44,7 @@ function cinema(film){
  document.body.append(movie);movie.showModal();
  const el=q=>movie.querySelector(q),bar=el('input'),play=el('#filmPlay'),cam=el('#filmCam'),rate=el('#filmRate');
  el('i').style.left=marker/last*100+'%';
- let tick=Math.max(0,marker-9*HZ),playing=true,handle=0,previous=performance.now();
+ let tick=startTick??Math.max(0,marker-9*HZ),playing=true,handle=0,previous=performance.now();
  const stamp=n=>Math.floor(n/HZ/60)+':'+pad(Math.floor(n/HZ)%60);
  function draw(){
   const s=sampleFilm(frames,tick),d=(tick-marker)/HZ;

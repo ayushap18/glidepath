@@ -323,6 +323,40 @@ dialog.movie{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh
 #ghostHud{position:absolute;top:calc(var(--top) + 105px);left:2vw;font:500 clamp(10px,1.2vw,14px) Mono;padding:7px 10px;background:#031b18dd;color:#7dffdc;border-radius:6px;pointer-events:none}
 .cleanView #ghostHud{display:none}
 @media(max-width:500px){.raceHero,#radar{padding:12px}.raceHero h3{font-size:17px}.radarLegend{font-size:10px}.leagueTabs{gap:1px}}
+
+/* Pilot service record and instrument debrief */
+.service{background:linear-gradient(120deg,#0c2524,#101717 67%,#152124);padding:17px 19px;border:1px solid #2b5951;border-radius:12px}
+.service>small,.duty small,.passportGrid small{color:#80ebcf;font:500 11px Mono;letter-spacing:.07em;text-transform:uppercase}
+.service progress{width:100%;height:7px;accent-color:var(--teal);margin:12px 0 4px}
+.serviceStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin-top:16px}
+.serviceStats span{color:#afd1ca;font-size:12px}
+.serviceStats b{display:block;font:600 clamp(12px,2.6vw,17px) Mono;color:#fff;margin-top:4px}
+.dutyTabs{grid-template-columns:1fr .85fr 1.3fr 1fr}
+.duty{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 0;border-bottom:1px solid #313638}
+.duty h3,.debrief h3{margin:6px 0;font-size:18px;letter-spacing:-.02em}
+.duty p,.debrief .advice{font-size:14px;line-height:1.45;margin:5px 0}
+.duty button{min-width:92px;padding:0 12px}
+.duty button:disabled{opacity:.53;cursor:default}
+.passportGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.passportGrid div{display:flex;flex-direction:column;gap:5px;text-align:center;justify-content:center;align-items:center;border:1px dashed #3d4647;background:#101213;border-radius:11px;padding:13px 4px;overflow-wrap:anywhere;color:#a2aeb1;font-size:13px}
+.passportGrid b{font:600 24px Mono;letter-spacing:.06em}
+.passportGrid div:not(.stamped) small{color:#a2aeb1}
+.passportGrid .stamped{color:#82eed4;border:3px double #72dec6;background:#123029}
+.passportGrid small{font-size:10px}
+#dutyAlert{position:absolute;top:calc(var(--top) + 106px);left:2%;pointer-events:none;color:var(--teal);background:#050d0deb;border:1px solid #37615d;border-radius:6px;padding:7px 10px;font:500 12px Mono}
+#dutyAlert.warning{color:#ffac81;background:#2c1108ed;border-color:#e57947}
+.debrief svg{display:block;width:100%;height:auto}
+.debrief h3{margin-top:20px}
+.advice{border-left:2px solid #71dcc6;background:#101917;padding:10px 13px}
+#comparison:not(:empty){margin-top:14px;line-height:1.5;font-size:14px;color:#ffb383}
+.trace{background:#0c1415;border-radius:8px;border:1px solid #263635;padding-top:10px;margin:8px 0}
+.trace header{display:flex;justify-content:space-between;padding:0 14px;font-size:14px}
+.trace output,.debrief .places output{font:500 13px Mono;color:#81ebcf}
+.traceLegend{font:500 12px Mono;color:var(--teal);text-align:center}
+.traceLegend span{color:#b4a2ff}.traceLegend em{font-style:normal;color:#ffa158}.traceLegend strong{color:white}
+.debrief input[type=range]{width:100%;height:28px;accent-color:var(--teal);padding:0;cursor:ew-resize}
+@media(max-width:500px){.passportGrid{grid-template-columns:1fr 1fr}.duty{gap:8px}.duty button{min-width:63px;font-size:13px}.service{padding:12px}.serviceStats{gap:12px 5px}.traceLegend{font-size:10px}.trace header,.trace output{font-size:12px}.dutyTabs button{font-size:10px}#dutyAlert{top:125px;font-size:10px}}
+@media(max-height:500px){#dutyAlert{top:46px;font-size:10px;max-width:25%}}
 </style>
 <!--
 Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font) Geist-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
@@ -616,6 +650,8 @@ const fleet=[
  ['A380','Airbus A380','Extreme',4,145,.64,3.19,4.35,[2.18,1.91,1.91]]
 ].map(([code,name,level,engines,ref,response,brake,flare,scale])=>({code,name,level,engines,ref,response,brake,flare,scale}));
 const aircraftFor=a=>a?.mode&&a.aircraft?fleet.find(f=>f.code===a.aircraft)||fleet[0]:fleet[0];
+const faultOf=a=>a.mode==='mission'?a.job?.id:null;
+const brakeRate=a=>aircraftFor(a).brake*(faultOf(a)==='brakes'?.65:1);
 const flightLimit=a=>aircraftFor(a).engines===1?360:135;
 const target=a=>aircraftFor(a).engines===1?650:Math.round(Math.min(0.76*a.length,1230+a.length*.05+(aircraftFor(a).scale[2]>1.5?310:0))/10)*10;
 // Deterministic wind in runway axes. Gusts vary with altitude, time and field.
@@ -638,10 +674,13 @@ function initial(a){
 const keys={ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8,KeyW:16,KeyS:32,Space:64};
 function step(s,m,a){
  if(s.end)return;
- const {ref,response,brake,engines}=aircraftFor(a),light=engines===1;
+ const {ref,response,engines}=aircraftFor(a),light=engines===1;
  const btn=b=>Number(Boolean(m&b)),turn=btn(2)-btn(1),pitch=btn(8)-btn(4);
  s.t++;const sec=s.t*STEP;
  const gust=windAt(a,s.t,s.h);
+ const fault=faultOf(a),engine=fault==='engine'&&s.z>=-1600;
+ const shear=fault==='shear'&&s.z>-1200&&s.z< -640?Math.sin(Math.PI*(s.z+1200)/560):0;
+ gust.cross+=shear*4.2;
  s.wind=gust.cross;s.head=gust.head;
  s.thrust=bound(s.thrust+STEP*28*(btn(16)-btn(32)),0,100);
  const blend=(x,y,k)=>x+(y-x)*Math.min(k*STEP,1);
@@ -650,13 +689,13 @@ function step(s,m,a){
 
   s.bank=blend(s.bank,turn*23,2.5*response);
   s.stick=blend(s.stick,pitch,3.2*response);
-  s.v+=STEP*((s.thrust-46)*.095-(s.v-ref)*.043-s.stick*(light?1:2));
+  s.v+=STEP*((s.thrust-46-(engine?7:0))*.095-(s.v-ref)*.043-s.stick*(light?1:2));
   const v=s.v*.51444;
-  s.yaw=bound(s.yaw+STEP*(9.81*Math.tan(s.bank*RAD)/Math.max(40,v)/RAD),-32,32);
+  s.yaw=bound(s.yaw+STEP*((engine?-.43:0)+9.81*Math.tan(s.bank*RAD)/Math.max(40,v)/RAD),-32,32);
   s.dx=Math.sin(s.yaw*RAD)*v+s.wind;s.gs=Math.max(25,Math.cos(s.yaw*RAD)*v-s.head);
   // Air-relative sink, not ground-speed glide lock. Pitch exchanges speed for height.
   const turbulence=a.speed/14*(.30*Math.sin(sec*.88+a.lat)+.18*Math.sin(sec*1.78))*bound(s.h/14,0,1);
-  const trim=-3.76*(ref/138)+(s.v-ref)*.085+(s.thrust-46)*.023-.27*(s.bank/20)**2+turbulence;
+  const trim=-3.76*(ref/138)+(s.v-ref)*.085+(s.thrust-46)*.023-.27*(s.bank/20)**2+turbulence-shear*1.55;
   s.vs=blend(s.vs,trim+s.stick*(light?(s.h<5?bound(-trim-.28,0,2.9):2.6):s.h<10?bound(-trim-.4,2.1,3.55):4.35),2.7*response);
   s.h+=s.vs*STEP;s.z+=s.gs*STEP;s.x+=s.dx*STEP;
   if(s.gates.length<GATES.length&&s.z>=GATES[s.gates.length]){
@@ -679,7 +718,7 @@ function step(s,m,a){
  }else{
   s.bank=blend(s.bank,0,5);s.stick=blend(s.stick,0,3);
   s.yaw=blend(s.yaw,turn*4.3,2.6);s.dx=blend(s.dx,Math.sin(s.yaw*RAD)*s.gs,3.8);
-  s.gs=Math.max(0,s.gs+STEP*(s.thrust*.021-.54-(s.braking?brake-.54:0)));
+  s.gs=Math.max(0,s.gs+STEP*(s.thrust*.021-.54-(s.braking?brakeRate(a)-.54:0)));
   s.v=s.gs/.51444;s.z+=STEP*s.gs;s.x+=STEP*s.dx;
   if(Math.abs(s.x)>a.width/2-3)s.end='Runway excursion';
   else if(s.z>a.length)s.end='Runway overrun';
@@ -720,12 +759,12 @@ function replayWith(a,controls,init,advance){
 }
 // A practice-only instructor uses the same flight controls as a human pilot.
 function coach(s,a){
- const {ref,response,brake,flare}=aircraftFor(a);
+ const {ref,response,flare}=aircraftFor(a);
  let m=0;
  if(s.touch){
   const remain=target(a)-s.z;
   if(s.thrust>0)m|=32;
-  if(remain<s.gs*s.gs/(2*brake)+1.25)m|=64;
+  if(remain<s.gs*s.gs/(2*brakeRate(a))+1.25)m|=64;
   if(Math.abs(s.x+s.dx*.55)>1.5)m|=s.x+s.dx*.55>0?1:2;
   return m;
  }
@@ -2193,7 +2232,7 @@ function showcase(){
  }
  return {airport:a,controls,rules:RULES,points:s.points,end:s.end,demo:true}
 }
-function cinema(film){
+function cinema(film,startTick){
  const {frames,touch}=filmFrames(film),a=film.airport,last=frames.length-1;
  const marker=touch<0?last:touch,scene=makeScene(a);
  const movie=document.createElement('dialog');
@@ -2203,7 +2242,7 @@ function cinema(film){
  document.body.append(movie);movie.showModal();
  const el=q=>movie.querySelector(q),bar=el('input'),play=el('#filmPlay'),cam=el('#filmCam'),rate=el('#filmRate');
  el('i').style.left=marker/last*100+'%';
- let tick=Math.max(0,marker-9*HZ),playing=true,handle=0,previous=performance.now();
+ let tick=startTick??Math.max(0,marker-9*HZ),playing=true,handle=0,previous=performance.now();
  const stamp=n=>Math.floor(n/HZ/60)+':'+pad(Math.floor(n/HZ)%60);
  function draw(){
   const s=sampleFilm(frames,tick),d=(tick-marker)/HZ;
@@ -2241,6 +2280,222 @@ function cinema(film){
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();play.click()}
  };
  seek(tick,true)
+}
+
+// Career flights never request ranked tickets. Awards are local to the pilot's browser.
+const passportRegions={
+ BOM:'IN',DEL:'IN',COK:'IN',BLR:'IN',GOI:'IN',MAA:'IN',HYD:'IN',
+ DXB:'AE',SIN:'SG',HND:'JP',SYD:'AU',MNL:'PH',TPE:'TW',YYZ:'CA',DEN:'US',
+ MEX:'MX',PTY:'PA',LIM:'PE',SCL:'CL',EZE:'AR',DUB:'IE',LIS:'PT',MAD:'ES',
+ CDG:'FR',LHR:'GB',AMS:'NL',FRA:'DE',ZRH:'CH',FCO:'IT',ATH:'GR',IST:'TR',
+ CAI:'EG',NBO:'KE',DOH:'QA',HKG:'HK',KUL:'MY',ICN:'KR'
+};
+const qualifications=[
+ {id:'PPL',title:'Private pilot',iata:'DEL',aircraft:'C172',min:450,gates:1,sink:450,grant:['A320'],xp:60},
+ {id:'CPL',title:'Commercial pilot',iata:'SIN',aircraft:'A320',min:650,gates:2,sink:320,grant:['B738','B777'],xp:100},
+ {id:'ATPL',title:'Airline transport',iata:'LHR',aircraft:'B777',min:780,gates:3,sink:230,grant:['B747','A380'],xp:150}
+];
+const emergencies=[
+ {id:'engine',title:'Left engine power loss',iata:'DXB',aircraft:'A320',xp:65,min:400,gates:1,sink:490,
+  brief:'At 1.6 km, thrust drops and the nose pulls left. Correct right and watch airspeed.'},
+ {id:'brakes',title:'Hydraulic failure',iata:'SYD',aircraft:'B738',xp:85,min:500,gates:1,sink:410,
+  brief:'Wheel braking is reduced by 35%. Cut power at contact and follow the revised brake cue.'},
+ {id:'shear',title:'Windshear alert',iata:'HKG',aircraft:'B777',xp:110,min:600,gates:2,sink:350,
+  brief:'A gust and downdraft strike inside 1.2 km. Watch vertical speed and recover the glide path.'}
+];
+const careerTypes={exam:'Licence exam',mission:'Emergency',route:'Airline assignment'};
+function modeTitle(mode){return careerTypes[mode]||flightModes[mode]?.[0]||'Daily'}
+function emptyRecord(){return {seconds:0,stamps:{},earned:{},jobs:0,seasons:{}}}
+function addTimeAndStamp(book,r){
+ book.seconds+=r.seconds||0;
+ if(r.end!=='Parked')return;
+ const field=practiceAirports.find(a=>r.iata?a.iata===r.iata:a.city===r.city&&a.runway===r.runway);
+ const key=r.iata||field?.iata;
+ if(!key||book.stamps[key])return;
+ book.stamps[key]={city:r.city||field?.city,day:r.day,runway:r.runway,country:passportRegions[key]||''};
+ return key
+}
+function serviceRecord(){
+ let book=load('serviceRecord',null);
+ if(!book){
+  book=emptyRecord();
+  for(const r of load('log',[]).slice().reverse())addTimeAndStamp(book,r);
+  save('serviceRecord',book)
+ }
+ return book
+}
+function enabledFleet(book){
+ return ['C172',...qualifications.filter(q=>book.earned[q.id]).flatMap(q=>q.grant)]
+}
+function dispatch(day){
+ const n=Math.floor(Date.parse(day)/86400000)%practiceAirports.length;
+ return [0,9,21].map((offset,i)=>{
+  const field=practiceAirports[(n+offset)%practiceAirports.length];
+  return {id:day+'-'+field.iata,title:['Regional service','Passenger service','Long haul'][i],
+   iata:field.iata,min:[400,550,700][i],gates:i+1,sink:[480,380,300][i],xp:[35,55,80][i]}
+ })
+}
+function operation(id,book,day,code){
+ const exam=qualifications.findIndex(q=>q.id===id),mission=emergencies.find(q=>q.id===id);
+ const job=exam>=0?qualifications[exam]:mission||dispatch(day).find(q=>q.id===id);
+ if(!job)throw Error('Assignment expired. Reopen the career desk.');
+ if(exam>0&&!book.earned[qualifications[exam-1].id])throw Error('Complete the preceding licence first.');
+ const aircraft=job.aircraft||code;
+ if(!mission&&!enabledFleet(book).includes(aircraft))throw Error('Aircraft requires a licence.');
+ const mode=exam>=0?'exam':mission?'mission':'route';
+ const a={...practiceAirports.find(x=>x.iata===job.iata),day,mode,aircraft,job,guide:true};
+ if(exam===0)Object.assign(a,{wind:a.heading,speed:4,light:'Day'});
+ if(id==='brakes')Object.assign(a,{rain:true,visibility:3000});
+ if(id==='shear')Object.assign(a,{rain:true,storm:true,visibility:2200,light:'Dusk'});
+ return a
+}
+function jobGoal(j){return 'Park safely · '+j.min+'+ pts · '+j.gates+'+ gate'+(j.gates===1?'':'s')+' · ≤ '+j.sink+' fpm'}
+function gradeOperation(book,a,r){
+ const j=a.job;
+ if(!j||r.end!=='Parked'||r.points<j.min||r.gates<j.gates||r.sink>j.sink)return {pass:false,xp:0};
+ if(book.earned[j.id])return {pass:true,xp:0};
+ book.earned[j.id]=a.day;
+ let xp=j.xp;
+ if(a.mode==='route'){
+  book.jobs++;
+  const month=a.day.slice(0,7),season=book.seasons[month]??={count:0};
+  season.count++;
+  if(season.count===5)xp+=150
+ }
+ return {pass:true,xp}
+}
+function logService(a,r){
+ const book=serviceRecord(),stamp=addTimeAndStamp(book,{...r,day:a.day,city:a.city,iata:a.iata,runway:a.runway});
+ const {pass,xp}=gradeOperation(book,a,r);
+ save('serviceRecord',book);
+ if(xp)save('pilotXP',pilotXP()+xp);
+ const lines=[];
+ if(stamp)lines.push('Passport stamped · '+esc(stamp));
+ if(a.job){
+  lines.push(esc(a.job.title)+' · '+(pass?(xp?'Passed · +'+xp+' XP':'Passed · Already awarded'):'Retry · '+jobGoal(a.job)));
+  if(pass&&xp&&a.job.grant)lines.push('Unlocked · '+a.job.grant.join(' / '));
+  if(pass&&xp&&xp>a.job.xp)lines.push('Includes 150 XP monthly bonus')
+ }
+ return lines.length?'<div class="reward">'+lines.join('<br>')+'</div>':''
+}
+function careerLaunch(id){
+ state.practice=operation(id,serviceRecord(),istDay(),$('#dutyPlane')?.value);
+ return start(false)
+}
+function careerDesk(section='licences'){
+ const book=serviceRecord(),snap=pilotSnapshot(),codes=enabledFleet(book),day=istDay();
+ const stamps=Object.entries(book.stamps),regions=new Set(stamps.map(([,r])=>r.country).filter(Boolean));
+ const count=book.seasons[day.slice(0,7)]?.count||0;
+ const tabs=[['licences','Licences'],['jobs','Airline'],['emergency','Emergencies'],['passport','Passport']];
+ const row=(j,locked=false)=>{
+  const a=practiceAirports.find(x=>x.iata===j.iata);
+  return '<article class="duty"><div><small>'+[a.city+' · '+a.iata+' / '+a.runway,j.aircraft,book.earned[j.id]?'✓ Completed':'+'+j.xp+' XP'].filter(Boolean).join(' · ')+'</small><h3>'+j.title+'</h3>'+
+   (j.brief?'<p>'+j.brief+'</p>':'')+'<p>'+jobGoal(j)+'</p>'+(j.grant?'<p>Unlocks '+j.grant.map(c=>fleet.find(f=>f.code===c).name).join(' and ')+'</p>':'')+'</div>'+
+   '<button class="'+(locked||book.earned[j.id]?'secondary':'primary')+'" data-act="duty" data-job="'+j.id+'" '+(locked?'disabled':'')+'>'+(locked?'Locked':book.earned[j.id]?'Retry':'Fly')+'</button></article>'
+ };
+ const head='<div class="service"><small>SKYLINE &nbsp; / &nbsp; '+esc(pref.name)+'</small>'+rankMeter(snap)+
+  '<div class="serviceStats"><span>Flight time<b>'+Math.floor(book.seconds/3600)+'h '+pad(Math.floor(book.seconds/60)%60)+'m '+pad(book.seconds%60)+'s</b></span><span>Fleet<b>'+codes.length+' / 6</b></span><span>Airports<b>'+stamps.length+'</b></span></div></div>';
+ let body='';
+ if(section==='licences')body='<p>Pass each simulator exam in order to unlock aircraft for airline assignments. All six stay available in practice.</p>'+qualifications.map((q,i)=>row(q,i>0&&!book.earned[qualifications[i-1].id])).join('');
+ if(section==='jobs')body='<h3>SKYLINE · '+(book.jobs>=12?'Line captain':book.jobs>=5?'Line pilot':book.jobs?'Junior pilot':'Recruit')+'</h3><p>'+book.jobs+' routes completed · '+day.slice(0,7)+' season · '+count+' assignments. '+(count>=5?'150 XP bonus earned.':'Finish five this month for 150 bonus XP.')+'</p>'+
+  '<label>Dispatch aircraft<select id="dutyPlane">'+codes.map(c=>'<option value="'+c+'">'+fleet.find(f=>f.code===c).name+'</option>').join('')+'</select></label>'+dispatch(day).map(j=>row(j)).join('');
+ if(section==='emergency')body='<p>Unranked simulator scenarios with assigned aircraft. Each first pass earns XP.</p>'+emergencies.map(j=>row(j)).join('');
+ if(section==='passport')body='<p>'+regions.size+' countries or regions · '+stamps.length+' airports. Park in a manual flight to earn a first-arrival stamp.</p><div class="passportGrid">'+
+  [...stamps,...practiceAirports.filter(a=>!book.stamps[a.iata]).map(a=>[a.iata,a])].map(([key,r])=>'<div class="'+(book.stamps[key]?'stamped':'')+'"><small>'+esc(countryLabel(passportRegions[key])||'Custom field')+'</small><b>'+esc(key)+'</b>'+esc(r.city)+'<small>'+esc(r.day||'Not visited')+'</small></div>').join('')+'</div>';
+ modal('service','Pilot career',head+'<div class="leagueTabs dutyTabs">'+tabs.map(([id,label])=>'<button data-act="service" data-tab="'+id+'" aria-pressed="'+(id===section)+'">'+label+'</button>').join('')+'</div>'+body+
+ '<p class="note">Saved in this browser. Career flights never count as daily tries. Repeating a completed task earns no extra XP.</p><button class="secondary full" data-act="career">Streaks &amp; achievements</button>',true)
+}
+
+// Only derive telemetry from a matching replay; no flight session or score is written.
+function analyseFlight(film){
+ const {frames,touch}=filmFrames(film),a=film.airport,s=frames.at(-1),td=s.touch;
+ const airEnd=touch<0?frames.length-1:touch-1;
+ const at=touch<0?null:frames[touch],brake=touch<0?-1:frames.findIndex(f=>f.braking);
+ const ref=aircraftFor(a).ref,notes=[];
+ const average=(values)=>values.reduce((acc,n)=>acc+n,0)/Math.max(1,values.length);
+ const final=frames.slice(Math.max(0,airEnd-8*HZ),airEnd+1);
+ const path=average(final.map(f=>f.h-pathHeight(f.z))),speed=average(final.map(f=>f.v))-ref;
+ const rate=i=>i===touch?-td.sink:Math.round(frames[i].vs*196.85);
+ if(!td)notes.push('No touchdown recorded. '+s.end+' ended this run before wheel contact.');
+ if(Math.abs(speed)>4)notes.push('Final airspeed averaged '+Math.round(Math.abs(speed))+' kt '+(speed>0?'above':'below')+' the '+ref+' kt target. '+(speed>0?'Reduce power earlier.':'Add power earlier.'));
+ if(Math.abs(path)>2.5)notes.push('You averaged '+Math.round(Math.abs(path)/.3048)+' ft '+(path>0?'high':'low')+' on short final. '+(path>0?'Lower the nose earlier.':'Raise the nose gently before the last gate.'));
+ if(td){
+  if(td.sink>180)notes.push('Contact at '+td.sink+' fpm. Begin easing the nose up near '+Math.round(aircraftFor(a).flare/.3048)+' ft.');
+  if(Math.abs(td.offset)>2)notes.push('Touchdown was '+lateral(td.offset)+'. Correct '+(td.offset>0?'left':'right')+' earlier, then level the wings.');
+  if(Math.abs(td.bank)>6)notes.push('Bank at contact was '+Math.abs(td.bank).toFixed(1)+'°. Level the wings before contact.');
+  if(td.z>530)notes.push('You floated past the touchdown blocks. Reduce excess speed before flaring.');
+  if(s.end==='Runway overrun'||s.end==='Parked'&&s.z>target(a)+25)notes.push('Long rollout. Cut thrust at contact and start braking sooner.');
+  if(s.end==='Parked'&&s.z<target(a)-25)notes.push('You stopped short. Coast longer before applying the brakes.');
+ }
+ if(brake>=0&&brake-touch>3*HZ&&faultOf(a)==='brakes')notes.push('Reduced braking was active. Check how much runway elapsed before your first brake input.');
+ if(!notes.length)notes.push(s.end==='Parked'?'Stable finish. Keep the same speed and flare timing on your next approach.':'Review the final seconds around '+s.end.toLowerCase()+' and check the runway limits.');
+ return {a,frames,touch,td,at,brake,airEnd,rate,ref,notes,stats:stats(s,a),end:s}
+}
+function approachChart(d,key,title,unit,actual,goal){
+ const {frames,airEnd}=d,vals=[],refs=[];
+ for(let i=0;i<=airEnd;i++){
+  vals.push(actual(frames[i],i));refs.push(goal(frames[i]))
+ }
+ const min=Math.min(...vals,...refs),max=Math.max(...vals,...refs),extra=Math.max(1,(max-min)*.12);
+ const x=i=>20+560*i/Math.max(1,airEnd),y=v=>103-86*(v-min+extra)/(max-min+2*extra);
+ const points=list=>list.map((n,i)=>i%Math.max(1,Math.floor(airEnd/500))===0||i===airEnd?x(i).toFixed(2)+','+y(n).toFixed(2):'').join(' ');
+ const svg='<svg aria-label="'+title+'" role="img" viewBox="0 0 600 120"><path d="M20 20H580M20 60H580M20 100H580" stroke="#324144"/><polyline points="'+points(refs)+'" stroke="#ffac6e" fill="none" stroke-dasharray="7 5" stroke-width="2"/><polyline points="'+points(vals)+'" fill="none" stroke="#72ebce" stroke-width="2.5"/><path data-marker d="M0 8V111" stroke="white"/><circle data-dot r="5" fill="white"/></svg>';
+ return {html:'<article class="trace" id="'+key+'"><header><b>'+title+'</b><output></output></header>'+svg+'</article>',
+ update(root,i){
+  const chart=root.querySelector('#'+key);
+  chart.querySelector('output').textContent=Math.round(vals[i])+' / '+Math.round(refs[i])+' '+unit;
+  chart.querySelector('[data-marker]').setAttribute('transform','translate('+x(i)+' 0)');
+  chart.querySelector('[data-dot]').setAttribute('cx',x(i));chart.querySelector('[data-dot]').setAttribute('cy',y(vals[i]))
+ }}
+}
+function runwayDiagram(d){
+ const {a,td,brake,frames,end}=d;
+ const x=z=>bound(45+510*z/a.length,12,588),y=u=>bound(54+62*u/a.width,9,99);
+ const mark=(z,u,color)=>'<circle cx="'+x(z)+'" cy="'+y(u)+'" r="6" stroke="#070c0d" stroke-width="2" fill="'+color+'"/>';
+ return '<svg role="img" aria-label="Runway plan, threshold on left" viewBox="0 0 600 112"><rect x="45" y="23" width="510" height="62" fill="#2c353a" stroke="#95a2aa"/><path d="M46 54H555" stroke="#eee" stroke-width="2" stroke-dasharray="14 8"/>'+
+ '<path d="M'+x(target(a))+' 18v72" stroke="#ffa158" stroke-width="3"/>'+
+ (td?'<polyline fill="none" stroke="#77e6c6" stroke-width="2" points="'+frames.slice(d.touch).map(f=>x(f.z).toFixed(1)+','+y(f.x).toFixed(1)).join(' ')+'"/>'+mark(td.z,td.offset,'#72ebce'):'')+
+ (brake<0?'':mark(frames[brake].z,frames[brake].x,'#b4a2ff'))+(end.end==='Parked'?mark(end.z,end.x,'white'):'')+'</svg>'
+}
+function landingAnalysis(film){
+ const d=analyseFlight(film),{frames,airEnd,touch,td,brake,a,end,stats:r}=d;
+ const charts=[
+  approachChart(d,'altTrace','Glide path','ft',f=>f.h/.3048,f=>pathHeight(f.z)/.3048),
+  approachChart(d,'speedTrace','Airspeed','kt',f=>f.v,()=>d.ref),
+  approachChart(d,'sinkTrace','Vertical speed','fpm',(_,i)=>d.rate(i),f=>-f.gs*.052408*196.85)
+ ];
+ const metrics=[['Contact',td?Math.round(td.z)+' m':'—'],['Sink',td?td.sink+' fpm':'—'],['Offset',td?lateral(td.offset):'—'],
+  ['Brake delay',brake<0?'—':((brake-touch)/HZ).toFixed(1)+' s'],['Ground roll',td?Math.round(end.z-td.z)+' m':'—'],
+  ['Stop error',r.stop==null?'—':Math.abs(r.stop)+' m '+(r.stop<0?'short':'long')]];
+ const root=document.createElement('dialog');
+ root.className='wide debrief';root.setAttribute('aria-label','Landing analysis');
+ root.innerHTML='<div class="modalHead"><h2>Landing analysis</h2><button class="round" aria-label="Close analysis">✕</button></div><section class="body">'+
+ '<div class="service"><small>'+(film.demo?'DEMO':esc(modeTitle(a.mode)))+' · '+esc(a.icao)+' / '+esc(a.runway)+' · '+aircraftFor(a).code+'</small><div class="places"><strong>'+esc(a.city)+'</strong><b>'+esc(end.end)+' · '+r.points+' pts</b></div>'+
+ runwayDiagram(d)+'<div class="traceLegend">● Contact &nbsp; <span>● Brakes</span> &nbsp; <em>│ Target</em> &nbsp; <strong>● Stop</strong></div>'+
+ '<div class="serviceStats">'+metrics.map(([k,v])=>'<span>'+k+'<b>'+v+'</b></span>').join('')+'</div></div>'+
+ '<h3>Instructor notes</h3>'+d.notes.map(s=>'<p class="advice">'+esc(s)+'</p>').join('')+
+ '<div id="comparison"></div><div class="places"><b>Approach telemetry</b><output id="elapsed"></output></div>'+
+ '<p class="note">Teal shows your flight. Orange shows the 3° reference and target speed. A flare normally takes you off that line.</p>'+
+ '<input type="range" aria-label="Inspect approach time" min="0" max="'+airEnd+'" value="'+airEnd+'" step="1">'+charts.map(c=>c.html).join('')+
+ '<button class="primary full" id="watchPoint">Replay from this moment</button></section>';
+ document.body.append(root);
+ root.onclose=()=>root.remove();root.querySelector('button').onclick=()=>root.close();
+ const bar=root.querySelector('input');
+ bar.oninput=()=>{
+  const i=+bar.value;
+  root.querySelector('#elapsed').textContent=(i/HZ).toFixed(1)+' s · '+Math.round(Math.abs(frames[i].z))+' m '+(frames[i].z<0?'out':'in');
+  for(const chart of charts)chart.update(root,i)
+ };
+ root.querySelector('#watchPoint').onclick=()=>cinema(film,+bar.value);
+ bar.oninput();root.showModal();
+ const comparison=root.querySelector('#comparison');
+ if(!OFFLINE&&!film.demo&&!a.mode&&film.contest){
+  comparison.textContent='Checking today’s best verified landing…';
+  api('board').then(b=>{
+   const best=b.contest===film.contest&&b.rows.find(row=>!row.legacy);
+   comparison.textContent=best?'Daily leader · '+best.name+' · '+best.score+' pts · '+best.sink+' fpm · '+Math.abs(best.offset)+' m off centre · '+Math.abs(best.stop)+' m stop error. '+(r.points===best.score?'Score matched.':Math.abs(best.score-r.points)+' pts '+(best.score>r.points?'behind.':'ahead of posted score.')):'No comparable verified landing on this challenge.'
+  }).catch(()=>comparison.textContent='Comparison unavailable while offline.')
+ }
 }
 
 // Daily wins survive logbook rotation. Use the challenge date, including across midnight.
@@ -2303,9 +2558,9 @@ function showCareer(){
  modal('career','Pilot progression',rankMeter(snap)+'<div class="personal">'+
  [['Landings',p.landings],['Day streak',streak.current],['Longest streak',streak.longest]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
  '<p class="note">Complete one successful Daily Challenge landing each day to extend your streak. The day resets at midnight IST. Demos do not count.</p>'+
- '<p class="note">Earn 1 XP per 10 points on successful Daily Challenge landings. Your progress and achievements stay in this browser.</p>'+
+ '<p class="note">Earn 1 XP per 10 points on successful Daily Challenge landings. Career tasks also award XP on first completion. Your progress stays in this browser.</p>'+
  [0,250,1000,3000].map(n=>'<div class="places">'+pilotRank(n).name+'<b>'+(n<=snap.xp?'✓ ':'')+n+' XP</b></div>').join('')+
- '<button class="secondary full" data-act="awards">View achievements</button>')
+ '<button class="secondary full" data-act="awards">View achievements</button><button class="primary full" data-act="service">Open pilot career</button>')
 }
 function showAwards(){
  const {awards,earned}=pilotSnapshot();
@@ -2329,7 +2584,7 @@ function renderCareer(width){
  '<span class="week">'+week.map(d=>'<span title="'+d+'" class="'+(p.days.includes(d)?'won':d===day?'today':'')+'">'+titleDay(d).slice(0,2)+'</span>').join('')+'</span><small>'+(streak.done?'Today’s landing complete':'Land today to '+(streak.current?'extend':'start')+' your streak')+'</small>')+
  tile('awards','Medal','Achievements','<span class="streakCount">'+earned+' <small>of '+awards.length+' earned</small></span>'+
  '<span class="badges">'+awards.map(([glyph,title,goal,won])=>'<span title="'+title+' · '+goal+'" class="'+(won?'won':'')+'">'+icon(glyph,17)+'</span>').join('')+'</span><small>'+(awards.find(a=>!a[3])?.[2]||'All achievements earned')+'</small>')+
- tile('book','BookOpen','Recent flights',recent.length?recent.map(r=>'<span class="recent"><span>'+esc(r.city)+'<small>'+esc(r.day)+' · '+esc(flightModes[r.mode]?.[0]||'Daily')+' · '+esc(r.end)+'</small></span><b>'+(r.end==='Parked'?r.points:'—')+'</b></span>').join(''):'<span class="emptyFlights">'+icon('PlaneTakeoff',27)+'<small>Your last three manual flights will appear here.</small></span>')
+ tile('book','BookOpen','Recent flights',recent.length?recent.map(r=>'<span class="recent"><span>'+esc(r.city)+'<small>'+esc(r.day)+' · '+esc(modeTitle(r.mode))+' · '+esc(r.end)+'</small></span><b>'+(r.end==='Parked'?r.points:'—')+'</b></span>').join(''):'<span class="emptyFlights">'+icon('PlaneTakeoff',27)+'<small>Your last three manual flights will appear here.</small></span>')
 }
 
 // Common artwork for the briefing screen and the cockpit. All positions are CSS pixels.
@@ -2567,6 +2822,13 @@ function drawDeck(c,w,h,a,board,log,pilot,ready,accelerated,external=false){
  label(level.toUpperCase(),x+24,infoY,11,levelColor);
  line(c,x+81,infoY-6,x+81,infoY+6,'#ffffff42');
  label('TWIN-ENGINE JET',x+95,infoY,11,'#c5d5e8');
+ {
+  const X=vx+15,Y=top+18;
+  rect(X,Y,104,34,6,'#0b1016ef','#a4bfea88');
+  iconAt('Award',X+17,Y+17,16,aqua);
+  txt('Career',X+32,Y+17,14,ice,620);
+  hit('service','Pilot career',X,Y,104,34)
+ }
  if(!OFFLINE){
   const X=right-142,Y=top+18;
   rect(X,Y,124,34,6,'#061715ed','#81e7cb99');
@@ -3059,7 +3321,7 @@ function paintPFD(c,w,h,a,s){
  rect(cx-27,0,54,19,3,'#101010e6');label(deg(a.heading+s.yaw),cx,10,sz+1,ice,'center');
  c.restore();
  rect(0,field,w,h-field,0,'#0d0d0d');
- const remain=target(a)-s.z-s.gs*s.gs/(2*aircraftFor(a).brake)+s.gs/60;
+ const remain=target(a)-s.z-s.gs*s.gs/(2*brakeRate(a))+s.gs/60;
  const status=s.touch?Math.abs(Math.round(remain))+' m '+(remain>0?'short':'long'):Math.abs(slope)<5?'ON PATH':Math.round(Math.abs(slope))+' ft '+(slope>0?'high':'low');
  label(s.touch?'STOP':Math.round(s.vs*19.685)*10+' fpm',8,h-13,sz+1,ice,'left',w*.44);
  label(status,w-8,h-13,sz+1,Math.abs(s.touch?remain:slope)<5?aqua:gold,'right',w*.48)
@@ -3578,7 +3840,7 @@ function board(){
 }
 function logBook(){
  const rows=load('log',[]);
- modal('book','Flight logbook',(load('latestFilm')?'<button class="primary full" data-act="lastFilm">Replay last flight</button>':'')+'<button class="secondary full" data-act="showcase">Watch Hong Kong landing · Demo</button><p>Last 60 manual flights on this device</p>'+(rows.length?rows.map(r=>'<div class="logRow"><div><b>'+esc(r.city)+(r.aircraft?' · '+esc(r.aircraft):'')+' · '+esc(r.runway)+'</b><p>'+esc(r.day)+' · '+esc(flightModes[r.mode]?.[0]||'Daily')+' · '+(r.end==='Parked'?r.sink+' fpm · '+Math.abs(r.offset)+' m off':esc(r.end))+'</p></div><strong>'+r.points+'</strong></div>').join(''):'<div class="empty">'+icon('BookOpen',40)+'<h3>Your logbook is clear</h3><p>Your first approach will appear here.</p></div>')+'<button class="secondary full" data-act="home">Back to flight deck</button>')
+ modal('book','Flight logbook',(load('latestFilm')?'<button class="primary full" data-act="lastFilm">Replay last flight</button><button class="secondary full" data-act="lastAnalysis">Analyse last flight</button>':'')+'<button class="secondary full" data-act="showcase">Watch Hong Kong landing · Demo</button><button class="secondary full" data-act="sampleAnalysis">Explore sample debrief</button><p>Last 60 manual flights on this device</p>'+(rows.length?rows.map(r=>'<div class="logRow"><div><b>'+esc(r.city)+(r.aircraft?' · '+esc(r.aircraft):'')+' · '+esc(r.runway)+'</b><p>'+esc(r.day)+' · '+esc(modeTitle(r.mode))+' · '+(r.end==='Parked'?r.sink+' fpm · '+Math.abs(r.offset)+' m off':esc(r.end))+'</p></div><strong>'+r.points+'</strong></div>').join(''):'<div class="empty">'+icon('BookOpen',40)+'<h3>Your logbook is clear</h3><p>Your first approach will appear here.</p></div>')+'<button class="secondary full" data-act="home">Back to flight deck</button>')
 }
 function pilotXP(){
  return load('pilotXP',null)??load('log',[]).reduce((total,r)=>total+(r.mode?0:flightXP(r)),0)
@@ -3669,6 +3931,11 @@ function act(id,el){
   case 'showcase':return cinema(showcase());
   case 'book':return logBook();
   case 'awards':return showAwards();
+  case 'service':if(state.view==='result')home();return careerDesk(el.dataset.tab);
+  case 'duty':return careerLaunch(el.dataset.job);
+  case 'debrief':return landingAnalysis(resultFilm);
+  case 'lastAnalysis':return landingAnalysis(load('latestFilm'));
+  case 'sampleAnalysis':return landingAnalysis(showcase());
   case 'career':return showCareer();
   case 'online':return location.assign('https://glidepath-3d.pages.dev/');
   case 'fly':return start(false);
@@ -3843,6 +4110,7 @@ async function start(demo,rival=null){
   renderer?.release();renderer=makeScene(a);cameraMode=2;cameraZoom=1;frameTick=-1;paused=false;trail=[];inputs=[];acc=0;
   gpsRange=0;layoutStamp='';stopInspection();
   root.innerHTML=flightMarkup(a,demo);
+  if(a.job)root.querySelector('.flight').insertAdjacentHTML('beforeend','<div id="dutyAlert"></div>');
   if(activeRace)root.querySelector('.flight').insertAdjacentHTML('beforeend','<div id="ghostHud"></div>');
   reportTraffic();mountControls();
   beginInstruction(sim);volume();drawHud(0);
@@ -3904,7 +4172,7 @@ function drawHud(mask){
  paintGlass(s,a,cameraMode);
  paintControls(s,a,mask);
  const f=aircraftFor(a),warn=f.flare+.55;
- const dist=target(a)-s.z,roll=Math.max(0,s.gs*s.gs/(2*f.brake)-s.gs/60);
+ const dist=target(a)-s.z,roll=Math.max(0,s.gs*s.gs/(2*brakeRate(a))-s.gs/60);
  const remain=s.touch?dist:Math.abs(s.z);
  setText('dist',(remain>=1000?(remain/1000).toFixed(2)+' km':Math.round(remain)+' m')+(s.touch?' to stop':s.z<0?' to runway':' in'));
  setText('course','RWY '+deg(a.heading)+'   TRACK '+deg(a.heading+Math.atan2(s.dx,s.gs)/RAD));
@@ -3916,6 +4184,14 @@ function drawHud(mask){
  if(s.touch&&s.z-s.touch.z<120)cue='Touchdown · '+s.touch.sink+' fpm · Idle thrust';
  if(!s.touch&&s.h<22&&s.h>warn&&Math.abs(s.dx)>3.6)cue='Drifting '+(s.dx>0?'right':'left')+' · Correct into wind';
  if(!(a.guide??pref.guide)&&cue==='Intercept the turquoise gates')cue='Track the runway centre';
+ if(a.job){
+  const fault=faultOf(a);
+  const alert=fault==='engine'&&s.z>=-1600?'LEFT ENGINE · REDUCED POWER':
+   fault==='shear'&&s.z>=-1200&&s.z< -640?'WINDSHEAR · CHECK DESCENT':
+   fault==='brakes'?'HYDRAULICS · REDUCED BRAKING':'';
+  setText('dutyAlert',alert||a.job.title+' · '+a.job.min+' pts');
+  $('#dutyAlert').classList.toggle('warning',!!alert)
+ }
  instruct(s,cue,f);
  setText('cue',a.drill?lessonCue(a,s,cue):cue);
 
@@ -3944,13 +4220,14 @@ async function recordOnline(flight){
 }
 function finishFlight(){
  const a=flightAirport(),r=stats(sim,a),ok=r.end==='Parked';flightResult=r;state.view='result';resetKeys();volume();
- resultFilm={airport:{...a},controls:inputs,rules:RULES,end:r.end,points:r.points,demo:demonstration};
+ resultFilm={airport:{...a},controls:inputs,rules:RULES,end:r.end,points:r.points,demo:demonstration,contest:activeDaily?.contest};
  if(!demonstration)save('latestFilm',resultFilm);
  reportTraffic();
  let rewards='';
  if(!demonstration){
   if(!a.mode)rewards=recordProgress({...r,day:a.day});
-  save('log',[{...r,aircraft:aircraftFor(a).code,mode:a.mode,day:a.day,city:a.city,runway:a.runway},...load('log',[])].slice(0,60));
+  rewards+=logService(a,r);
+  save('log',[{...r,iata:a.iata,aircraft:aircraftFor(a).code,mode:a.mode,day:a.day,city:a.city,runway:a.runway},...load('log',[])].slice(0,60));
   if(ok&&!a.mode&&OFFLINE){
    const scores=load('scores',[]),match=x=>x.contest===state.contest&&x.name===pref.name;
    if((scores.find(match)?.score??-1)<r.points)save('scores',[...scores.filter(x=>!match(x)),{...r,score:r.points,name:pref.name,country:pref.country,contest:state.contest}].slice(-500));
@@ -3960,7 +4237,7 @@ function finishFlight(){
  const f=aircraftFor(a),margin=f.engines===1?10:15;
  const why={'Long landing':'Aim for the white touchdown blocks and avoid floating down the runway.','Excessive drift':'Crab into the wind. Keep drift below 3.6 m/s at touchdown.','Unsafe touchdown speed':'Touch down between '+(f.ref-margin)+' and '+(f.ref+margin)+' kt.','Wing strike':'Roll level before touchdown.','Stall':'Target '+f.ref+' kt. Add power with W.','Runway excursion':'Steer gently after touchdown and keep the stripe under the aircraft.','Hard impact':'Pull the nose up near '+Math.round(f.flare/.3048)+' ft to soften the landing.','Short of the runway':'Raise the nose briefly when you are below the glidepath.','Outside the runway':'Turn into the wind earlier to arrest the drift.','Runway overrun':'At touchdown, cut power and watch the projected stop.'};
  const result=ok?'<div class="points">'+r.points+' <span>/ 1,000</span></div>'+['Gates · '+r.gates+'/3','Touchdown · '+r.sink+' fpm','Centreline · '+Math.abs(r.offset)+' m','Stop · '+Math.abs(r.stop)+' m '+(r.stop<0?'short':'long')].map((t,i)=>'<div class="part"><span>'+t+'</span><progress value="'+r.parts[i]+'" max="'+[300,300,240,160][i]+'"></progress><b>'+r.parts[i]+'</b></div>').join(''):'<p>'+esc(why[r.end]||'Hold '+f.ref+' kt and line up with the centre stripe.')+'</p>';
- modal('result',demonstration?'Instructor demo':ok?'Landing complete':r.end,'<p>'+esc(a.city)+' · '+aircraftFor(a).code+' · RWY '+a.runway+' · '+r.seconds+' sec</p>'+result+rewards+(activeRace?.practice&&ok?'<p>Instructor · '+activeRace.score+' pts · '+(r.points>activeRace.score?'You win':r.points===activeRace.score?'Draw':'Instructor wins')+'</p>':'')+'<p class="note" id="verification">'+(a.mode?flightModes[a.mode][0]+' · Practice saved to logbook':demonstration?'Practice only · Score not submitted':ok?(OFFLINE?'Device leaderboard · '+esc(pref.name):'Checking flight…'):'No points awarded')+'</p><button class="secondary full" data-act="cinema">Watch cinematic replay</button>'+(ok&&!demonstration?'<button class="secondary full" data-act="card">Download landing card · PNG</button>':'')+(ok&&activeDaily?'<button class="secondary full" data-act="competition">Challenge friends</button>':'')+'<div class="buttons"><button class="secondary" data-act="home">Flight deck</button><button class="primary" data-act="fly">'+(demonstration?'Your turn':'Fly again')+'</button></div>'+(ok&&!demonstration&&!a.mode?'<button class="secondary full" data-act="board">Leaderboard</button>':''));
+ modal('result',demonstration?'Instructor demo':ok?'Landing complete':r.end,'<p>'+esc(a.city)+' · '+aircraftFor(a).code+' · RWY '+a.runway+' · '+r.seconds+' sec</p>'+result+rewards+(activeRace?.practice&&ok?'<p>Instructor · '+activeRace.score+' pts · '+(r.points>activeRace.score?'You win':r.points===activeRace.score?'Draw':'Instructor wins')+'</p>':'')+'<p class="note" id="verification">'+(a.mode?modeTitle(a.mode)+' · Saved to logbook':demonstration?'Practice only · Score not submitted':ok?(OFFLINE?'Device leaderboard · '+esc(pref.name):'Checking flight…'):'No points awarded')+'</p><button class="primary full" data-act="debrief">Landing analysis</button>'+(a.job?'<button class="secondary full" data-act="service">Pilot career</button>':'')+'<button class="secondary full" data-act="cinema">Watch cinematic replay</button>'+(ok&&!demonstration?'<button class="secondary full" data-act="card">Download landing card · PNG</button>':'')+(ok&&activeDaily?'<button class="secondary full" data-act="competition">Challenge friends</button>':'')+'<div class="buttons"><button class="secondary" data-act="home">Flight deck</button><button class="primary" data-act="fly">'+(demonstration?'Your turn':'Fly again')+'</button></div>'+(ok&&!demonstration&&!a.mode?'<button class="secondary full" data-act="board">Leaderboard</button>':''));
  if(activeDaily&&ok){
   const {a:airport,...session}=activeDaily;
   const payload={...session,name:pref.name,country:pref.country,inputs};

@@ -50,6 +50,8 @@ export const fleet=[
  ['A380','Airbus A380','Extreme',4,145,.64,3.19,4.35,[2.18,1.91,1.91]]
 ].map(([code,name,level,engines,ref,response,brake,flare,scale])=>({code,name,level,engines,ref,response,brake,flare,scale}));
 export const aircraftFor=a=>a?.mode&&a.aircraft?fleet.find(f=>f.code===a.aircraft)||fleet[0]:fleet[0];
+export const faultOf=a=>a.mode==='mission'?a.job?.id:null;
+export const brakeRate=a=>aircraftFor(a).brake*(faultOf(a)==='brakes'?.65:1);
 export const flightLimit=a=>aircraftFor(a).engines===1?360:135;
 export const target=a=>aircraftFor(a).engines===1?650:Math.round(Math.min(0.76*a.length,1230+a.length*.05+(aircraftFor(a).scale[2]>1.5?310:0))/10)*10;
 // Deterministic wind in runway axes. Gusts vary with altitude, time and field.
@@ -72,10 +74,13 @@ export function initial(a){
 export const keys={ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8,KeyW:16,KeyS:32,Space:64};
 export function step(s,m,a){
  if(s.end)return;
- const {ref,response,brake,engines}=aircraftFor(a),light=engines===1;
+ const {ref,response,engines}=aircraftFor(a),light=engines===1;
  const btn=b=>Number(Boolean(m&b)),turn=btn(2)-btn(1),pitch=btn(8)-btn(4);
  s.t++;const sec=s.t*STEP;
  const gust=windAt(a,s.t,s.h);
+ const fault=faultOf(a),engine=fault==='engine'&&s.z>=-1600;
+ const shear=fault==='shear'&&s.z>-1200&&s.z< -640?Math.sin(Math.PI*(s.z+1200)/560):0;
+ gust.cross+=shear*4.2;
  s.wind=gust.cross;s.head=gust.head;
  s.thrust=bound(s.thrust+STEP*28*(btn(16)-btn(32)),0,100);
  const blend=(x,y,k)=>x+(y-x)*Math.min(k*STEP,1);
@@ -84,13 +89,13 @@ export function step(s,m,a){
 
   s.bank=blend(s.bank,turn*23,2.5*response);
   s.stick=blend(s.stick,pitch,3.2*response);
-  s.v+=STEP*((s.thrust-46)*.095-(s.v-ref)*.043-s.stick*(light?1:2));
+  s.v+=STEP*((s.thrust-46-(engine?7:0))*.095-(s.v-ref)*.043-s.stick*(light?1:2));
   const v=s.v*.51444;
-  s.yaw=bound(s.yaw+STEP*(9.81*Math.tan(s.bank*RAD)/Math.max(40,v)/RAD),-32,32);
+  s.yaw=bound(s.yaw+STEP*((engine?-.43:0)+9.81*Math.tan(s.bank*RAD)/Math.max(40,v)/RAD),-32,32);
   s.dx=Math.sin(s.yaw*RAD)*v+s.wind;s.gs=Math.max(25,Math.cos(s.yaw*RAD)*v-s.head);
   // Air-relative sink, not ground-speed glide lock. Pitch exchanges speed for height.
   const turbulence=a.speed/14*(.30*Math.sin(sec*.88+a.lat)+.18*Math.sin(sec*1.78))*bound(s.h/14,0,1);
-  const trim=-3.76*(ref/138)+(s.v-ref)*.085+(s.thrust-46)*.023-.27*(s.bank/20)**2+turbulence;
+  const trim=-3.76*(ref/138)+(s.v-ref)*.085+(s.thrust-46)*.023-.27*(s.bank/20)**2+turbulence-shear*1.55;
   s.vs=blend(s.vs,trim+s.stick*(light?(s.h<5?bound(-trim-.28,0,2.9):2.6):s.h<10?bound(-trim-.4,2.1,3.55):4.35),2.7*response);
   s.h+=s.vs*STEP;s.z+=s.gs*STEP;s.x+=s.dx*STEP;
   if(s.gates.length<GATES.length&&s.z>=GATES[s.gates.length]){
@@ -113,7 +118,7 @@ export function step(s,m,a){
  }else{
   s.bank=blend(s.bank,0,5);s.stick=blend(s.stick,0,3);
   s.yaw=blend(s.yaw,turn*4.3,2.6);s.dx=blend(s.dx,Math.sin(s.yaw*RAD)*s.gs,3.8);
-  s.gs=Math.max(0,s.gs+STEP*(s.thrust*.021-.54-(s.braking?brake-.54:0)));
+  s.gs=Math.max(0,s.gs+STEP*(s.thrust*.021-.54-(s.braking?brakeRate(a)-.54:0)));
   s.v=s.gs/.51444;s.z+=STEP*s.gs;s.x+=STEP*s.dx;
   if(Math.abs(s.x)>a.width/2-3)s.end='Runway excursion';
   else if(s.z>a.length)s.end='Runway overrun';
@@ -154,12 +159,12 @@ export function replayWith(a,controls,init,advance){
 }
 // A practice-only instructor uses the same flight controls as a human pilot.
 export function coach(s,a){
- const {ref,response,brake,flare}=aircraftFor(a);
+ const {ref,response,flare}=aircraftFor(a);
  let m=0;
  if(s.touch){
   const remain=target(a)-s.z;
   if(s.thrust>0)m|=32;
-  if(remain<s.gs*s.gs/(2*brake)+1.25)m|=64;
+  if(remain<s.gs*s.gs/(2*brakeRate(a))+1.25)m|=64;
   if(Math.abs(s.x+s.dx*.55)>1.5)m|=s.x+s.dx*.55>0?1:2;
   return m;
  }

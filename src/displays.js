@@ -130,7 +130,7 @@ function paintPFD(c,w,h,a,s){
  rect(cx-27,0,54,19,3,'#101010e6');label(deg(a.heading+s.yaw),cx,10,sz+1,ice,'center');
  c.restore();
  rect(0,field,w,h-field,0,'#0d0d0d');
- const remain=target(a)-s.z-s.gs*s.gs/(2*aircraftFor(a).brake)+s.gs/60;
+ const remain=target(a)-s.z-s.gs*s.gs/(2*brakeRate(a))+s.gs/60;
  const status=s.touch?Math.abs(Math.round(remain))+' m '+(remain>0?'short':'long'):Math.abs(slope)<5?'ON PATH':Math.round(Math.abs(slope))+' ft '+(slope>0?'high':'low');
  label(s.touch?'STOP':Math.round(s.vs*19.685)*10+' fpm',8,h-13,sz+1,ice,'left',w*.44);
  label(status,w-8,h-13,sz+1,Math.abs(s.touch?remain:slope)<5?aqua:gold,'right',w*.48)

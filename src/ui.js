@@ -135,7 +135,7 @@ function board(){
 }
 function logBook(){
  const rows=load('log',[]);
- modal('book','Flight logbook',(load('latestFilm')?'<button class="primary full" data-act="lastFilm">Replay last flight</button>':'')+'<button class="secondary full" data-act="showcase">Watch Hong Kong landing · Demo</button><p>Last 60 manual flights on this device</p>'+(rows.length?rows.map(r=>'<div class="logRow"><div><b>'+esc(r.city)+(r.aircraft?' · '+esc(r.aircraft):'')+' · '+esc(r.runway)+'</b><p>'+esc(r.day)+' · '+esc(flightModes[r.mode]?.[0]||'Daily')+' · '+(r.end==='Parked'?r.sink+' fpm · '+Math.abs(r.offset)+' m off':esc(r.end))+'</p></div><strong>'+r.points+'</strong></div>').join(''):'<div class="empty">'+icon('BookOpen',40)+'<h3>Your logbook is clear</h3><p>Your first approach will appear here.</p></div>')+'<button class="secondary full" data-act="home">Back to flight deck</button>')
+ modal('book','Flight logbook',(load('latestFilm')?'<button class="primary full" data-act="lastFilm">Replay last flight</button><button class="secondary full" data-act="lastAnalysis">Analyse last flight</button>':'')+'<button class="secondary full" data-act="showcase">Watch Hong Kong landing · Demo</button><button class="secondary full" data-act="sampleAnalysis">Explore sample debrief</button><p>Last 60 manual flights on this device</p>'+(rows.length?rows.map(r=>'<div class="logRow"><div><b>'+esc(r.city)+(r.aircraft?' · '+esc(r.aircraft):'')+' · '+esc(r.runway)+'</b><p>'+esc(r.day)+' · '+esc(modeTitle(r.mode))+' · '+(r.end==='Parked'?r.sink+' fpm · '+Math.abs(r.offset)+' m off':esc(r.end))+'</p></div><strong>'+r.points+'</strong></div>').join(''):'<div class="empty">'+icon('BookOpen',40)+'<h3>Your logbook is clear</h3><p>Your first approach will appear here.</p></div>')+'<button class="secondary full" data-act="home">Back to flight deck</button>')
 }
 function pilotXP(){
  return load('pilotXP',null)??load('log',[]).reduce((total,r)=>total+(r.mode?0:flightXP(r)),0)
@@ -226,6 +226,11 @@ function act(id,el){
   case 'showcase':return cinema(showcase());
   case 'book':return logBook();
   case 'awards':return showAwards();
+  case 'service':if(state.view==='result')home();return careerDesk(el.dataset.tab);
+  case 'duty':return careerLaunch(el.dataset.job);
+  case 'debrief':return landingAnalysis(resultFilm);
+  case 'lastAnalysis':return landingAnalysis(load('latestFilm'));
+  case 'sampleAnalysis':return landingAnalysis(showcase());
   case 'career':return showCareer();
   case 'online':return location.assign('https://glidepath-3d.pages.dev/');
   case 'fly':return start(false);
