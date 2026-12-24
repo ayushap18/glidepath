@@ -34,6 +34,13 @@ function flightLens(a,s,mode,w,h,zoom=1,orbit=0){
   s.touch?.offset||0,s.touch?.z||0,s.touch?.sink||0,Number(nose),
   span,tall,long,type.engines
  ]);
+ if(mode===5){
+  // Dashboard flyby. Frame the wings with room to bank on a narrow screen.
+  const az=2.16+orbit,d=66*size,f=Math.min(w/54,h/25)*d/size;
+  lens[0]=s.x+d*Math.sin(az);lens[1]=s.h+deck+6*size;lens[2]=s.z-d*Math.cos(az);
+  lens[4]=2*f/w;lens[5]=2*f/h;lens[6]=-.06;lens[7]=-az;lens[27]=Math.atan2(-6*size,d);
+  lens[11]=lens[30]=0;
+ }
  if(mode===3||mode===4){
   // Track from a low dolly or pan from a fixed camera beside touchdown.
   const fixed=mode===4,dx=fixed?-76*size-s.x:53*size,dz=fixed?(s.focusZ??s.touch?.z??350)+22*size-s.z:(10+orbit*25)*size;
@@ -46,6 +53,7 @@ function flightLens(a,s,mode,w,h,zoom=1,orbit=0){
  return lens
 }
 function flightPasses(s,mode,guide){
+ if(mode===5)return [0,5,6];
  const order=[0,1,2];
  if(mode!==2&&s.h<53)order.push(7);
  order.push(3);
@@ -63,6 +71,7 @@ function initFlightGPU(gl,a){
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
+ const showcase=gl.getUniformLocation(program,'showcase');
  const pass=gl.getUniformLocation(program,'pass'),u=gl.getUniformLocation(program,'U[0]');
  const meshes=flightWorld(a).map(data=>{
   const vao=gl.createVertexArray(),buffer=gl.createBuffer();
@@ -103,12 +112,13 @@ function initFlightGPU(gl,a){
  return {
   draw(canvas,s,mode,guide,zoom,orbit,ghost){
    const cw=Math.max(1,canvas.clientWidth),ch=Math.max(1,canvas.clientHeight);
-   const scale=Math.min(window.devicePixelRatio||1,2,Math.sqrt(2450000/(cw*ch)));
+   const scale=Math.min(window.devicePixelRatio||1,2,Math.sqrt((mode===5?1300000:2450000)/(cw*ch)));
    const w=Math.round(cw*scale),h=Math.round(ch*scale);
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
    gl.viewport(0,0,w,h);
    gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
    const camera=flightLens(a,s,mode,w,h,zoom,orbit);
+   gl.uniform1i(showcase,mode===5?1:0);
    gl.uniform4fv(u,camera);
    for(const i of flightPasses(s,mode,guide)){
     const mesh=meshes[i===7?5:i===8?7:i],points=i===3||i===6;

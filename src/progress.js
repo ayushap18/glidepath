@@ -67,9 +67,8 @@ function showAwards(){
  modal('awards','Achievements','<p>'+earned+' of '+awards.length+' unlocked</p>'+awards.map(([glyph,title,goal,won])=>
  '<div class="badgeRow '+(won?'earned':'')+'">'+icon(glyph,23)+'<div><b>'+title+'</b><p>'+goal+'</p></div><span>'+(won?'Earned':'Locked')+'</span></div>').join(''))
 }
-function renderCareer(width){
+function renderCareer(){
  const el=$('#career'),footer=$('#deckFooter');
- el.style.width=footer.style.width=width+'px';
  const day=state.a.day;
  const seconds=Math.max(0,Math.ceil((Date.parse(plusDays(day,1)+'T00:00:00+05:30')-Date.now())/1000));
  footer.innerHTML='<span>'+(OFFLINE?'DEVICE SCORES':state.ready?'CONNECTED':'OFFLINE')+'</span><span>NEXT CHALLENGE  '+[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(pad).join(':')+'</span>';

@@ -103,6 +103,7 @@ const flightFragment=flightHeader+`
 in vec3 world,local,normalV,base;
 flat in int kind;
 out vec4 frag;
+uniform bool showcase;
 uniform sampler2D skyMap;
 uniform sampler2D district;
 uniform sampler2D nameplate;
@@ -332,7 +333,31 @@ vec3 aircraft(vec3 v){
  if(kind==2)col+=paint*(.24-.074*day);
  float flash=pow(max(cos(clockTime*5.6+1.6),0.),26.);
  col+=vec3(.64,.026,.004)*flash*exp(-dot(local-vec3(0,2,1),local-vec3(0,2,1))*.47);
- return col;
+ return showcase?col*(1.18+.35*night)+vec3(.035,.034,.042):col;
+}
+// Layer the daily sky over distant ridges travelling at different speeds.
+vec3 flybySky(vec2 uv){
+ float t=clockTime;
+ vec2 sky=vec2(.04+.94*uv.x+sin(t*.06)*.017,(clamp((1.-uv.y)/.71,.012,.987)+day+2.*night)/3.);
+ vec3 c=textureLod(skyMap,sky,0.).rgb;
+ float glow=exp(-length((uv-vec2(.83,.31))*vec2(5.,3.)));
+ vec3 light=mix(mix(vec3(1.,.45,.16),vec3(.72,.89,1.),day),vec3(.25,.46,1.),night);
+ c+=light*.27*glow;
+ for(int i=0;i<4;i++){
+  float k=float(i),x=uv.x*9.+k*46.+t*(.045+.027*k);
+  float ridge=.27-.064*k+.14*noise(vec2(x,2.))+.045*noise(vec2(x*4.,4.))+.02*noise(vec2(x*17.,6.));
+  vec3 haze=mix(vec3(.39,.265,.29),vec3(.056,.064,.102),k/3.);
+  haze=mix(haze,mix(vec3(.38,.53,.67),vec3(.075,.14,.17),k/3.),day);
+  haze=mix(haze,vec3(.066,.113,.213)*(1.-.24*k),night);
+  haze+=light*.52*glow*(1.-k*.27);
+  if(i>0&&night>0.){
+   vec2 cell=vec2(x*53.,uv.y*145.);
+   float town=smoothstep(.56,.81,noise(cell*.035))*step(.84,hash(floor(cell)));
+   haze+=vec3(1.,.66,.32)*town*exp(-16.*sq(length(fract(cell)-.5)));
+  }
+  c=mix(c,haze,1.-smoothstep(ridge-.008,ridge+.002,uv.y));
+ }
+ return c;
 }
 void main(){
  vec3 delta=world-eye;
@@ -342,7 +367,8 @@ void main(){
   float rim=1.-abs(dot(normalize(normalV),v));
   frag=vec4(.27,1.,.87,.13+.36*rim*rim);return;
  }
- if(pass==0){if(world.y<0.)discard;c=atmosphere(normalize(world));}
+ if(pass==0&&showcase)c=flybySky(gl_FragCoord.xy/screenSize);
+ else if(pass==0){if(world.y<0.)discard;c=atmosphere(normalize(world));}
  else if(pass==1){
   if(world.y>=0.)discard;
   v=normalize(world);

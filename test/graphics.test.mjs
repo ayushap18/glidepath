@@ -64,3 +64,17 @@ test('offline game embeds the district, sky, interactive preview and both WebGL 
  assert(page.includes('const flightVertex=')&&page.includes('const flightFragment='));
  assert(!page.includes('<script src='));
 });
+
+test('dashboard flyby follows daily lighting and leaves the flight camera untouched',()=>{
+ for(const light of ['Day','Dusk','Night']){
+  const a={...airports[0],light},s=initial(a);
+  const before=flightLens(a,s,2,720,320);
+  for(const angle of [0,1.57,-3.1]){
+   const lens=flightLens(a,s,5,340,190,1,angle);
+   assert.ok(lens.every(Number.isFinite));
+   assert.deepEqual([...lens.slice(21,23)],[Number(light==='Day'),Number(light==='Night')]);
+   assert.deepEqual(flightPasses(s,5,false),[0,5,6])
+  }
+  assert.deepEqual(flightLens(a,s,2,720,320),before)
+ }
+});

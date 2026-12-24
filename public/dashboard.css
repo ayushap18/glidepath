@@ -1,0 +1,128 @@
+/* Flight deck */
+.deck{--gap:clamp(12px,1.15vw,20px);--rule:#ffffff20;--sub:#b5b8c0;width:min(92%,1540px);overflow:visible}
+.deckBar,.deckTools,.wordmark,.deck nav,.missionDay,.conditions,.launch,.cameras,.modeHead,.difficulty,.mapLegend,.recordLine{display:flex;align-items:center}
+.deckBar,.modeHead,.mapLegend,.recordLine{justify-content:space-between}
+.deckBar{height:80px;margin-bottom:12px}
+.wordmark{font-size:25px;font-weight:730;letter-spacing:-1.25px;gap:9px}
+.deck nav{height:100%;gap:clamp(16px,2vw,36px)}
+.deck nav button{height:100%;font-size:14px;color:var(--sub);gap:7px;position:relative}
+.deck nav button:is(:hover,[aria-current]){color:var(--orange)}
+.deck nav [aria-current]:after{content:'';position:absolute;bottom:10px;inset-inline:0;height:2px;background:var(--orange)}
+.deckTools .round{width:38px;height:38px;color:#c3c7ce}
+.deckTools .round:hover{background:#222;color:white}
+.deckTools [data-act=profile]{border-left:1px solid var(--rule);padding-left:18px;margin-left:12px;text-align:left}
+#monogram{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:#ffa47b;background:#321e16;border:1px solid #ff98694a;font-size:14px}
+#pilotName,#pilotLevel{display:block;max-width:136px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+#pilotLevel{font-size:11px;color:var(--sub);margin-top:2px}
+.dailyHero{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;background:#101012;border:1px solid #ffffff26}
+.skyStage{position:absolute;inset:0 0 0 30%;touch-action:pan-y}
+.skyStage #preview,.skyStage:after{position:absolute;inset:0;width:100%;height:100%;filter:none;border-radius:0}
+.skyStage:after{content:'';pointer-events:none;background:linear-gradient(90deg,#101012,rgba(16,16,18,.78) 8%,transparent 37%),linear-gradient(transparent 62%,#08090c87)}
+.mission{position:relative;pointer-events:none;padding:clamp(32px,3vw,50px) clamp(26px,3.3vw,60px)}
+.missionDay,.conditions small,.mapLegend,#rankInfo{font:500 11px Mono,monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.missionDay{gap:15px;font-size:12px}
+.missionDay b{color:#ff8b55;letter-spacing:.09em}
+.missionDay b:before,#livePilots:not(:empty):before{content:'';display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:8px;vertical-align:2px;box-shadow:0 0 12px currentColor}
+.missionDay time{border-left:1px solid #ffffff4a;padding-left:15px}
+.mission h1{font-size:clamp(48px,5.1vw,86px);font-weight:650;line-height:1.06;letter-spacing:-.059em;margin:20px 0 9px;max-width:52%;overflow-wrap:anywhere;text-wrap:balance;text-shadow:0 2px 20px #0004}
+.mission p{display:flex;align-items:center;gap:10px;max-width:47%;font-size:clamp(14px,1.16vw,18px);color:#dedee1}
+.mission p span{border:1px solid #ffffff38;border-radius:5px;font:600 13px Mono,monospace;padding:2px 6px;color:#fff}
+.conditions{margin:30px 0;gap:22px}
+.conditions>span{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 7px}
+.conditions>span+span{border-left:1px solid #ffffff32;padding-left:22px}
+.conditions svg{color:#ffd0b7}
+.conditions b{font-size:15px;grid-column:1/-1;font-weight:560}
+.launch,.cameras{gap:12px}
+.launch button{pointer-events:auto}
+.launch .primary{min-width:175px}
+.cameras,.difficulty{position:absolute;right:20px;gap:7px}
+.cameras{bottom:19px}
+.cameras button,.difficulty{border:1px solid #ffffff38;border-radius:9px;background:#0b0b0cbc;backdrop-filter:blur(14px);padding:0 12px;height:36px;font-size:13px;gap:8px}
+.difficulty{top:19px;font-size:12px;height:31px;border-radius:20px}
+.difficulty svg{color:#ffb178}
+.cameras [data-act=motion]{padding:0;width:36px}
+.modeHead{margin:24px 0 13px}
+.modeHead h2{font-size:21px;font-weight:610;letter-spacing:-.035em}
+.modeHead button{font-size:14px;min-height:32px}
+#livePilots{font:500 11px Mono,monospace;color:var(--teal)}
+#livePilots:empty{display:none}
+.modeGrid,.briefGrid,.deck #career{display:grid;gap:var(--gap)}
+.modeGrid{grid-template-columns:repeat(4,1fr)}
+.modeGrid button,.brief,.deck .careerTile{border:1px solid var(--rule);border-radius:14px;background:#101012;min-width:0;flex-direction:column;align-items:stretch;text-align:left;padding:18px}
+.modeGrid button{position:relative;isolation:isolate;overflow:hidden;gap:4px;background:linear-gradient(115deg,#141517,#101012 44%,color-mix(in srgb,var(--accent) 17%,#101012))}
+.modeGrid .icon{color:var(--accent);margin-bottom:9px}
+.modeGrid strong{font-size:clamp(16px,1.25vw,20px);font-weight:610;letter-spacing:-.025em}
+.modeGrid span{font-size:13px;font-weight:430;color:#c3c7ce}
+.sketch{position:absolute;right:-4%;bottom:0;width:65%;color:var(--accent);opacity:.75;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 65%);transition:transform .5s}
+.modeGrid button:hover{color:white;border-color:var(--accent);transform:translateY(-2px)}
+.modeGrid button:hover .sketch{transform:scale(1.08) translateY(-3px)}
+.briefGrid,.deck #career{margin-top:var(--gap);grid-template-columns:1.28fr 1fr 1fr}
+.brief{justify-content:flex-start;gap:0;height:232px}
+.brief:hover,.deck .careerTile:hover{border-color:#ffffff4d;color:white;background:#161619}
+.deck .tileHead{font-size:16px;margin-bottom:12px;letter-spacing:-.015em}
+.deck .careerTile .tileHead{margin-bottom:0}
+.deck .tileHead svg:first-child{color:#ff9869}
+.brief canvas{width:100%;min-width:0;height:160px}
+#miniChart{height:131px}
+.mapLegend{margin-top:auto;letter-spacing:0}
+.recordLine{font-size:14px;color:#c9c9d0;font-weight:430;flex:1}
+.recordLine b{font:550 15px Mono,monospace;color:white}
+#record3{color:var(--teal)}
+#rankInfo{margin:12px 0 7px}
+.levelTrack{height:4px;border-radius:6px;background:#ffffff1f;overflow:hidden}
+.levelTrack i{display:block;background:var(--teal);height:100%}
+@media(prefers-reduced-motion:no-preference){
+ .deck:not(.still) .floatJet{animation:drift 5s ease-in-out infinite alternate}
+ .deck:not(.still) .bolt{animation:charge 4s ease infinite}
+ .deck:not(.still) .mission,.deck:not(.still) .modeGrid{animation:arrival .46s ease-out backwards}
+ .deck:not(.still) .modeGrid{animation-delay:.1s}
+}
+@keyframes arrival{from{opacity:0;transform:translateY(8px)}}
+@keyframes drift{to{transform:translate(-6px,5px)}}
+@keyframes charge{0%,85%,100%{opacity:.8}89%,94%{opacity:1;fill:white}91%{opacity:.6}}
+@media(max-width:1170px){
+ .deck{width:94%}.deck nav svg,#monogram+span{display:none}
+ .conditions{gap:14px}.conditions>span+span{padding-left:14px}
+ .mission{padding:28px}.mission p{max-width:50%}.skyStage{left:34%}
+ .modeGrid button,.brief{padding:14px}.sketch{right:-7%;width:62%}
+}
+@media(max-width:960px){
+ .deckBar{height:auto;flex-wrap:wrap;margin:10px 0 15px;row-gap:4px}
+ .deck nav{order:3;width:100%;height:42px;justify-content:space-between}
+ .deck nav svg{display:block}.deck nav [aria-current]:after{bottom:0}
+ .modeGrid{grid-template-columns:1fr 1fr}.sketch{width:178px;right:0}
+ .briefGrid,.deck #career{grid-template-columns:1fr 1fr}.brief:first-child{grid-column:1/-1}
+ .mission{padding:25px 19px}.skyStage{left:38%}
+ .launch .primary{min-width:auto}.launch button{font-size:14px;padding:0 16px}
+ .conditions b{font-size:13px}.conditions{margin:22px 0}
+ .missionDay{font-size:11px}.mission h1{font-size:42px}
+ .cameras{right:12px;bottom:12px}
+}
+@media(max-width:719px){
+ .deck{width:calc(100% - 28px)}.deck nav{gap:4px;height:52px}
+ .deck nav button{flex-direction:column;gap:4px;font-size:clamp(10px,2.8vw,13px)}
+ .wordmark{font-size:21px;gap:4px}.wordmark svg{width:30px}
+ .deckTools [data-act=profile]{padding-left:8px;margin-left:3px}
+ .skyStage{position:relative;inset:auto;height:clamp(185px,52vw,305px)}
+ .skyStage:after{background:linear-gradient(transparent 60%,#101012)}
+ .difficulty{top:10px;right:10px;height:26px;font-size:11px}
+ .cameras{bottom:auto;top:calc(clamp(185px,52vw,305px) - 43px)}
+ .cameras button{height:33px;font-size:12px}
+ .mission{padding:14px 17px 19px}.mission h1,.mission p{max-width:100%}
+ .mission h1{font-size:clamp(33px,9vw,48px);margin:11px 0 6px}
+ .missionDay{gap:8px;font-size:clamp(9px,2.68vw,12px)}.missionDay time{padding-left:8px}
+ .conditions{gap:0;justify-content:space-between;margin:19px 0}
+ .conditions>span+span{padding-left:4%}.conditions b{font-size:clamp(11px,3.15vw,14px)}
+ .launch{gap:8px}.launch button{flex:1;padding:0 5px;min-height:45px;font-size:13px;gap:6px}
+ .modeHead{margin:14px 0 9px}.modeHead h2{font-size:17px}.modeHead button{gap:5px;font-size:12px}
+ #livePilots{font-size:10px}.modeHead button>svg:last-child{display:none}
+ .modeGrid button{padding:13px 10px}.modeGrid .icon{margin-bottom:23px}
+ .modeGrid strong{font-size:clamp(13px,3.75vw,17px)}.modeGrid span{font-size:11px}
+ .sketch{width:108px;right:0;top:0;mask-image:linear-gradient(#000 40%,transparent)}
+ .briefGrid,.deck #career{grid-template-columns:1fr}
+}
+@media(max-width:365px){
+ .deck{width:calc(100% - 18px);--gap:8px}.mission{padding-inline:10px}
+ .modeHead button svg{display:none}.modeHead h2{font-size:15px}
+ .conditions>span+span{padding-left:7px}.conditions small,.mapLegend{font-size:10px}
+}

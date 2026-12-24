@@ -189,6 +189,7 @@ async function commitSchedule(){
 function act(id,el){
  if(Object.hasOwn(flightModes,id))return practiceMenu(id);
  switch(id){
+  case 'motion':deckPaused=!preview.paused;preview.paused=deckPaused;redrawDeck();return;
   case 'viewpoint':preview.external=!preview.external;redrawDeck();return;
   case 'hangar':return inspectAircraft();
   case 'fleetFly':{

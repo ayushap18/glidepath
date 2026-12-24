@@ -5,18 +5,21 @@ import {makePage} from '../scripts/page.mjs';
 // Use the actual script shipped in the download so missing bundle members fail here.
 const js=makePage(true).split('<script>')[1].split('</script>')[0];
 const shared=js.slice(0,js.indexOf('const cache={}')).replace(/^const \$=s=>document.*$/m,'');
-const app=new Function('Image','Path2D',shared+'\nreturn {practiceFlight,lessonMask,coach,windAt,step,streaks,addFlight,milestones,pilotRank,flightXP,approachLevel,drawConsole,drawDeck,deckHeight,initial,scheduled,approachRange};')(class{},class{});
+const app=new Function('Image','Path2D',shared+'\nreturn {practiceFlight,lessonMask,coach,windAt,step,streaks,addFlight,milestones,pilotRank,flightXP,approachLevel,drawConsole,deckMarkup,initial,scheduled,approachRange};')(class{},class{});
 const a=app.scheduled('2026-12-24');
 const canvas=new Proxy({createLinearGradient(){return {addColorStop(){}}},measureText(v){return {width:String(v).length*7}}},{get:(o,k)=>o[k]??(()=>{})});
 function verify(hits,w,h,actions){
  for(const action of actions)assert.ok(hits.some(([id])=>id===action),'Missing '+action);
  for(const [id,,x,y,width,height] of hits)assert.ok(x>=0&&y>=0&&width>0&&height>0&&x+width<=w+.01&&y+height<=h+.01,id+' extends past '+w+'x'+h)
 }
-test('dashboard includes aircraft inspection and keeps actions in bounds',()=>{
- for(const [w,v] of [[320,680],[390,844],[800,760],[1024,768],[1440,900]]){
-  const h=app.deckHeight(w,v);
-  verify(app.drawDeck(canvas,w,h,a,{best:null},[],{audio:false},true,{complete:false}),w,h,['hangar','fly','guide','free','training','custom','extreme'])
- }
+test('dashboard exposes native controls and switches to reconnect when unavailable',()=>{
+ const html=app.deckMarkup(a,true);
+ for(const id of ['home','board','book','profile','settings','sound','service','desk','plate','hangar','motion','viewpoint','fly','guide','free','training','custom','extreme'])
+  assert.ok(new RegExp('<button[^>]+data-act="'+id+'"').test(html),id);
+ assert.ok(!html.includes('data-act="retry"'));
+ const unavailable=app.deckMarkup({...a,city:'<tag>'},false);
+ assert.ok(unavailable.includes('data-act="retry"')&&!unavailable.includes('data-act="fly"'));
+ assert.ok(unavailable.includes('&lt;tag&gt;'))
 });
 test('bundled instruments paint and expose steering, GPS, throttle and brakes',()=>{
  for(const [w,h] of [[1440,254],[320,290],[390,344],[844,144],[1024,170]]){
@@ -33,13 +36,10 @@ test('GPS auto range closes on approach, manual scales stay fixed',()=>{
  assert.equal(app.approachRange(s,a,2),3600);
 });
 
-test('Pages offers a separate shared flight on desktop and mobile',()=>{
- const pages=new Function('Image','Path2D','location',shared+'\nreturn drawDeck;')(class{},class{},{hostname:'ayushap18.github.io'});
- for(const [w,h] of [[320,1224],[1440,900]]){
-  const hits=pages(canvas,w,h,a,{best:null},[],{audio:false},true,{complete:false});
-  verify(hits,w,h,['online','fly','guide','hangar']);
-  const [,,x,y,b,d]=hits.find(([id])=>id==='online');
-  for(const [id,,u,v,p,q] of hits)if(id!=='online')assert.ok(x+b<=u||u+p<=x||y+d<=v||v+q<=y,id);
+test('shared flight links only appear on Pages and competition only on connected builds',()=>{
+ for(const [offline,host,action] of [[true,'ayushap18.github.io','online'],[true,'',''],[false,'localhost','competition']]){
+  const make=new Function('Image','Path2D','location',shared.replace('const OFFLINE=true','const OFFLINE='+offline)+'\nreturn deckMarkup;')(class{},class{},{hostname:host});
+  for(const id of ['online','competition'])assert.equal(make(a,true).includes('data-act="'+id+'"'),action===id)
  }
 });
 
