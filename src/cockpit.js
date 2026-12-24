@@ -23,7 +23,7 @@ function attachCamera(canvas){
 function changeView(){
  drag=null;orbit=0;
  cameraMode=(cameraMode+1)%3;
- frameTick=-1;
+ frameTick=-1;refreshPreview();
  toast(['Chase view','Centreline view',renderer?.accelerated()?'Cockpit view':'Nose view'][cameraMode]);
 }
 function adjustZoom(delta){
@@ -60,20 +60,20 @@ function pause(menu=true){
  if(state.view!=='flight')return;paused=true;resetKeys();cancelAnimationFrame(frameHandle);volume();
  if(menu)modal('pause','Flight paused','<p>'+esc(flightAirport().city)+' · Runway '+flightAirport().runway+'</p><button class="primary full" data-act="close">Resume flight</button><button class="secondary full" data-act="plate">Approach plate</button><button class="secondary full" data-act="'+(demonstration?'demo':'fly')+'">Restart</button><button class="secondary full" data-act="home">Exit to flight deck</button>')
 }
-function resume(){if(!paused||state.view!=='flight')return;paused=false;clock=performance.now();volume();frameHandle=requestAnimationFrame(animate)}
+function resume(){if(!paused||state.view!=='flight'||$('.watchFlight'))return;paused=false;clock=performance.now();volume();frameHandle=requestAnimationFrame(animate)}
 function padButton(key,label,text){return '<button data-key="'+key+'" aria-label="'+label+'" title="'+label+'">'+text+'</button>'}
 let activeRules,activeDaily,pendingFlight;
 function dailyModel(){
  return {initial,step,coach,replay}
 }
-async function start(demo,rival=null){
+async function start(demo,rival=null,previewOnly=false){
  const ranked=!demo&&!state.practice;
  if(ranked&&!pref.country)return setupPilot(rival||true);
  if(rival&&rival.contest!==state.contest)return toast('Challenge expired.');
  if(starting)return;starting=true;
  try{
   if(!state.ready&&!state.practice)throw Error('Connect to the flight server first.');
-  if(pref.audio)enableAudio();
+  if(pref.audio&&!previewOnly)enableAudio();
   pendingFlight=null;
   let daily=null;
   if(!OFFLINE&&ranked){
@@ -104,10 +104,18 @@ async function start(demo,rival=null){
   root.innerHTML=flightMarkup(a,demo);
   if(a.job)root.querySelector('.flight').insertAdjacentHTML('beforeend','<div id="dutyAlert"></div>');
   if(activeRace)root.querySelector('.flight').insertAdjacentHTML('beforeend','<div id="ghostHud"></div>');
-  reportTraffic();mountControls();
+  mountControls();
+  if(previewOnly){
+   // A stationary, unranked cockpit tour. Only Watch demo starts the clock.
+   paused=true;
+   $('#flags').outerHTML='<button class="watchFlight" data-act="demo">'+icon('Play',16)+'Watch demo</button>';
+   $('.flyTools [data-act=pause]').outerHTML=btn('home','Exit to flight deck','LogOut');
+   refreshBoard().catch(()=>{})
+  }else reportTraffic();
   beginInstruction(sim);volume();drawHud(0);
   attachCamera($('#scene'));
   if(!renderer.accelerated())toast('Lightweight view · Enable WebGL 2 for full 3D');
+  if(previewOnly)return;
   clock=performance.now();frameHandle=requestAnimationFrame(animate);
  }catch(e){if(!state.ready||e.message.includes('changed')){leave();await boot()}toast(e.message)}finally{starting=false}
 }
@@ -185,7 +193,7 @@ function drawHud(mask){
   $('#dutyAlert').classList.toggle('warning',!!alert)
  }
  instruct(s,cue,f);
- setText('cue',a.drill?lessonCue(a,s,cue):cue);
+ setText('cue',paused&&$('.watchFlight')?'':a.drill?lessonCue(a,s,cue):cue);
 
 }
 async function recordOnline(flight){
@@ -257,14 +265,18 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(keys[e.code])pressed&=~keys[e.code]});
 window.addEventListener('blur',()=>{resetKeys();if(state.view==='flight'&&!paused)pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.view==='flight'&&!paused)pause()});
+function refreshPreview(){
+ if(state.view==='flight'&&paused&&$('.watchFlight'))drawHud(0)
+}
 window.addEventListener('resize',()=>{
+ refreshPreview();
  const a=flightAirport(),s=state.view==='flight'?sim:initial(a);
  frameTick=-1;
  if(state.view==='home')redrawDeck();
  if(routePreview)return routePreview.paint();
  if($('#plan')){const b=state.modal==='review'?draft:a;chart($('#plan'),b,b===a?s:initial(b),'plan');if($('#profile'))profile($('#profile'),a,s)}
 });
-for(const texture of [skyTexture,districtTexture])texture.addEventListener('load',redrawDeck);
+for(const texture of [skyTexture,districtTexture])texture.addEventListener('load',()=>{redrawDeck();refreshPreview()});
 if(document.fonts){
  Promise.all(['400 16px Geist','700 24px Geist','500 12px Mono'].map(f=>document.fonts.load(f))).then(redrawDeck).catch(()=>{});
 }

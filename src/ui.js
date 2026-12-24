@@ -49,7 +49,12 @@ async function refreshBoard(){
 }
 async function boot(){
  boardRequest++;state.ready=false;
- try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0};home();if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}await refreshBoard();reportTraffic();openInvite()}
+ try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0};
+  if(location.hash==='#cockpit'){
+   if(!OFFLINE)history.replaceState(null,'',location.pathname+location.search);
+   await start(true,null,true);return
+  }
+  home();if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}await refreshBoard();reportTraffic();openInvite()}
  catch(e){home();toast('Could not connect to the flight server. Retry when connected.')}
 }
 setInterval(countdown,1000);
@@ -79,7 +84,7 @@ function guide(){
  ['3. Manage speed','W S','Add or reduce power. Start at 142 kt and adjust power toward 138 kt. The wind changes your ground speed.'],
  ['4. Flare','↓','At about 12 ft above the runway, hold nose up to slow your descent. Keep sink below 535 fpm and speed between 123 and 153 kt. Level the wings and arrest sideways drift.'],
  ['5. Roll out','S + Space','Reduce power to zero. Use small steering taps. Hold the brake when the stopping prediction reaches the amber mark. Release briefly if you will stop short.']].map(([t,k,p])=>'<div class="lesson"><b>'+t+'</b><kbd>'+k+'</kbd><p>'+p+'</p></div>').join('')+
- '<p class="note">Tap GPS to expand the plate. Tap the range in the top right of GPS to zoom. Two red and two white lights indicate the glidepath. More red means low. The teal dashed line shows ground track. The magenta pointer marks runway course. The horizontal diamond points toward the centreline. The vertical diamond points toward the glidepath.</p><p class="note">Drag the thrust bar or hold + and −. Start flight opens the cockpit. Press C or tap the camera for chase view, then centreline and cockpit. Drag the chase view to look around the jet. Release to return. Use + and − to zoom and H to hide or show the instruments.</p><p class="note">Gates 300 · Soft landing 300 · Alignment 240 · Stop 160. Only completed manual daily flights enter the standings.</p><div class="buttons"><button class="secondary" data-act="demo">'+icon('Eye',17)+'Watch demo</button><button class="primary" data-act="fly">Start flight</button></div>')
+ '<p class="note">Tap GPS to expand the plate. Tap the range in the top right of GPS to zoom. Two red and two white lights indicate the glidepath. More red means low. The teal dashed line shows ground track. The wind arrow points downwind. XTK shows lateral offset. The magenta speed marker is your reference speed and the amber altitude marker is flare height. On rollout the teal dot predicts a full-braking stop and the white dot marks your position. The magenta pointer marks runway course. The horizontal diamond points toward the centreline. The vertical diamond points toward the glidepath.</p><p class="note">Drag the thrust bar or hold + and −. Start flight opens the cockpit. Press C or tap the camera for chase view, then centreline and cockpit. Drag the chase view to look around the jet. Release to return. Use + and − to zoom and H to hide or show the instruments.</p><p class="note">Gates 300 · Soft landing 300 · Alignment 240 · Stop 160. Only completed manual daily flights enter the standings.</p><div class="buttons"><button class="secondary" data-act="demo">'+icon('Eye',17)+'Watch demo</button><button class="primary" data-act="fly">Start flight</button></div>')
 }
 const mapCredit='<a class="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
 function plate(){
@@ -87,7 +92,7 @@ function plate(){
  const opt=OFFLINE?'':'<label class="toggle">Street map on plate and GPS<input id="mapToggle" type="checkbox" '+(pref.map?'checked':'')+'></label><div id="credit" '+(!pref.map?'hidden':'')+'>'+mapCredit+'</div>';
  modal('plate','Approach map','<div class="plateTitle"><div><b>'+a.icao+' / '+esc(a.city)+'</b><p>'+esc(a.name)+'</p></div><b>RWY '+a.runway+'</b></div><div class="plateInfo"><span>COURSE <b>'+deg(a.heading)+'</b></span><span>FIELD <b>'+a.elevation+' ft</b></span><span>LANDING <b>'+a.length+' × '+a.width+' m</b></span></div>'+opt+'<div class="paper"><canvas id="plan"></canvas><canvas id="profile"></canvas></div><p class="note">Game chart only. Heights are above runway level. Built-in approaches use OurAirports runway geometry. Length runs from the modeled threshold to the far end. Simulated winds and terrain. Not for navigation.</p><div class="buttons"><a class="secondary" href="'+streetMap(a,s)+'" target="_blank" rel="noopener noreferrer">'+icon('MapPin',16)+'View location</a><button class="primary" data-act="'+(state.view==='flight'?'close':'fly')+'">'+(state.view==='flight'?'Resume':'Start flight')+'</button></div>',true);
  if(state.view==='home')exploreRoute(a);
- if($('#mapToggle'))$('#mapToggle').onchange=ev=>{pref.map=ev.target.checked;save('prefs',pref);$('#credit').hidden=!pref.map;if($('#gpsCredit'))$('#gpsCredit').hidden=!pref.map;frameTick=-1;if(routePreview)return routePreview.paint();chart($('#plan'),a,s,'plan',state.view==='flight'?trail:[])};
+ if($('#mapToggle'))$('#mapToggle').onchange=ev=>{pref.map=ev.target.checked;save('prefs',pref);$('#credit').hidden=!pref.map;if($('#gpsCredit'))$('#gpsCredit').hidden=!pref.map;frameTick=-1;refreshPreview();if(routePreview)return routePreview.paint();chart($('#plan'),a,s,'plan',state.view==='flight'?trail:[])};
  if(routePreview)return;
  chart($('#plan'),a,s,'plan',state.view==='flight'?trail:[]);profile($('#profile'),a,s);
 }
@@ -199,7 +204,7 @@ function act(id,el){
   case 'spin':return inspection?.toggle();
   case 'less':return inspection?.adjust(-.08);
   case 'more':return inspection?.adjust(.08);
-  case 'range':if(state.view==='flight'&&!paused){gpsRange=(gpsRange+1)%3;frameTick=-1;toast(['GPS · Automatic range','GPS · 900 m','GPS · 3,600 m'][gpsRange])}return;
+  case 'range':if(state.view==='flight'&&(!paused||$('.watchFlight'))){gpsRange=(gpsRange+1)%3;frameTick=-1;refreshPreview();toast(['GPS · Automatic range','GPS · 900 m','GPS · 3,600 m'][gpsRange])}return;
   case 'hide':return toggleInstruments();
   case 'home':return leave();
   case 'retry':return boot();

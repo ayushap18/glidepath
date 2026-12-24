@@ -2,9 +2,9 @@
 let gpsRange=0,powerAim=null,layoutStamp='';
 function toggleInstruments(){
  const flight=$('.flight');
- if(!flight||paused)return;
+ if(!flight||paused&&!$('.watchFlight'))return;
  flight.classList.toggle('cleanView');
- frameTick=-1
+ frameTick=-1;refreshPreview()
 }
 function mountControls(){
  const container=$('#consoleHits');
@@ -48,13 +48,14 @@ function paintControls(s,a,mask){
  }
  if(s.t%6===0){
   const pos=position(a,s.x,s.z).map(x=>x.toFixed(5)).join(', ');
-  canvas.setAttribute('aria-label','GPS '+pos+'. '+Math.round(s.v)+' knots. Height '+Math.round(s.h*3.28)+' ft. Offset '+lateral(s.x)+'. Thrust '+Math.round(s.thrust)+' percent.');
+  const d=flightReadings(a,s);
+  canvas.setAttribute('aria-label','GPS '+pos+'. Heading '+deg(d.heading)+', track '+deg(d.track)+'. Wind from '+deg(d.from)+' at '+Math.round(d.speed)+' knots. '+Math.round(s.v)+' knots. Height '+d.agl+' ft. Vertical speed '+d.vs+' fpm. Offset '+lateral(s.x)+'. Thrust '+Math.round(s.thrust)+' percent.');
   setText('coord',pos)
  }
 }
 function flightMarkup(a,demo){
  return '<main class="flight"><canvas id="scene" aria-label="Three dimensional approach. Drag to orbit."></canvas><canvas id="glass" aria-hidden="true"></canvas><div id="vector" hidden></div>'+
- '<div class="flightTop"><div class="routeBox">'+icon('PlaneLanding',20)+'<strong>'+a.iata+' <em>/</em> '+a.runway+'</strong><span id="dist"></span></div>'+
+ '<div class="flightTop"><div class="routeBox">'+icon('PlaneLanding',20)+'<strong>'+esc(a.iata)+' <em>/</em> '+esc(a.runway)+'</strong><span id="dist"></span></div>'+
  '<div class="gateBox" id="flags"></div><div class="flyTools">'+btn('sound','Sound',pref.audio?'Volume2':'VolumeX')+btn('camera','Change camera (C)','Camera')+btn('hide','Toggle instruments (H)','Eye')+btn('pause','Pause (Esc)','Pause')+'</div></div>'+
  '<div id="cue" role="status"></div><div class="consoleBase"><div class="consoleInfo"><span id="coord"></span><span>'+(demo?'INSTRUCTOR DEMO':a.drill?drills[a.drill][0].toUpperCase()+'  ·  TRAINING':'ARROWS  ·  PITCH & BANK     W / S  ·  THRUST     SPACE  ·  BRAKE')+'</span><span id="course"></span></div><canvas id="instruments" role="img"></canvas><div id="consoleHits" class="hits" role="group" aria-label="Aircraft controls and GPS"></div>'+
  '<div id="gpsCredit" '+(!pref.map||OFFLINE?'hidden':'')+'>'+mapCredit+'</div></div></main>'

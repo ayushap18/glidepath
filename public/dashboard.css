@@ -126,3 +126,45 @@
  .modeHead button svg{display:none}.modeHead h2{font-size:15px}
  .conditions>span+span{padding-left:7px}.conditions small,.mapLegend{font-size:10px}
 }
+
+/* Cockpit glass and instrument rail */
+.flight .flightTop>div,.flight #cue:not(:empty){
+ background:linear-gradient(120deg,#0c1015f7,#050609ed);
+ border:1px solid #d9e5ff36;border-radius:11px;
+ box-shadow:inset 0 1px #ffffff08,0 5px 20px #0003
+}
+.flight .flightTop .routeBox strong{color:#fff}
+.flight .routeBox em{color:var(--orange)}
+.flight .flightTop .flyTools{gap:2px}
+.flight .flyTools button{border-radius:8px}
+.flight .flyTools button:hover{background:#ff88431c;color:#ff9464}
+.flight .flyTools [data-act=pause]{color:#ff9667;background:#ff784514}
+.flight #cue:not(:empty){border-radius:20px;color:#ffe1c7;font-weight:500}
+.flight #cue:not(:empty):before{content:'';display:block;width:6px;height:6px;background:var(--orange);border-radius:50%;margin-right:8px;box-shadow:0 0 9px #ff793f99}
+.flight .consoleInfo{background:#08090c;color:#a7b4c2;border-color:#2b3039;font-size:clamp(10px,.8vw,13px);padding:0 1.6%}
+.flight .consoleInfo span:nth-child(2){color:#cad1db}
+.flight .consoleInfo span:last-child{color:var(--teal)}
+.flight #consoleHits [data-act=range]:hover{background:#56ffd914;box-shadow:inset 0 0 0 1px #74e7d570}
+.flight .watchFlight{background:var(--orange);color:#13100f;height:36px;border-radius:8px;padding:0 14px;font-weight:650;font-size:14px}
+.flight .watchFlight:hover{color:#000;background:#ff9d74}
+@media(min-width:966px) and (min-height:611px){
+ .flight{--panel:clamp(199px,29.8dvh,336px);--info:26px}
+}
+@media(max-width:700px){
+ .flight #cue:not(:empty){width:max-content;max-width:94%;white-space:normal;text-align:center}
+ .flight .flightTop{gap:5px}
+ .flight .watchFlight{height:29px;padding:0 10px;font-size:12px}
+ .flight .flightTop .routeBox{font-size:clamp(9px,2.75vw,12px);padding:0 7px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .flight .flightTop .gateBox{font-size:10px}
+ .flight .flightTop .routeBox,.flight .flightTop .flyTools{height:32px}
+ .flight .flightTop .flyTools button{height:28px}
+}
+.flight .watchFlight{pointer-events:auto}
+@media(max-width:700px) and (orientation:portrait){
+ .watchFlight{order:3;margin:0 auto}
+}
+@media(min-width:966px){
+ .flight .watchFlight{position:absolute;left:50%;transform:translateX(-50%)}
+}

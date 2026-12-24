@@ -5,7 +5,7 @@ import {makePage} from '../scripts/page.mjs';
 // Use the actual script shipped in the download so missing bundle members fail here.
 const js=makePage(true).split('<script>')[1].split('</script>')[0];
 const shared=js.slice(0,js.indexOf('const cache={}')).replace(/^const \$=s=>document.*$/m,'');
-const app=new Function('Image','Path2D',shared+'\nreturn {practiceFlight,lessonMask,coach,windAt,step,streaks,addFlight,milestones,pilotRank,flightXP,approachLevel,drawConsole,deckMarkup,initial,scheduled,approachRange};')(class{},class{});
+const app=new Function('Image','Path2D',shared+'\nreturn {practiceFlight,lessonMask,coach,windAt,step,streaks,addFlight,milestones,pilotRank,flightXP,approachLevel,drawConsole,deckMarkup,initial,scheduled,approachRange,flightReadings,instrumentStrip,target,brakeRate};')(class{},class{});
 const a=app.scheduled('2026-12-24');
 const canvas=new Proxy({createLinearGradient(){return {addColorStop(){}}},measureText(v){return {width:String(v).length*7}}},{get:(o,k)=>o[k]??(()=>{})});
 function verify(hits,w,h,actions){
@@ -95,5 +95,50 @@ test('each storm preset has gusts, rain and a flyable approach',()=>{
   assert.notEqual(app.windAt(config,0,100).speed,app.windAt(config,75,100).speed);
   while(!s.end)app.step(s,app.coach(s,config),config);
   assert.equal(s.end,'Parked')
+ }
+});
+
+test('flight instruments separate heading from ground track and resolve the applied wind',()=>{
+ const field={...a,heading:358};
+ const s={...app.initial(field),yaw:5,wind:-10*.51444,head:0,dx:3,gs:60,vs:-2};
+ const d=app.flightReadings(field,s);
+ assert.equal(d.heading,363);
+ assert.equal(d.from,448);
+ assert.equal(d.cross,-10);
+ assert.equal(d.speed,10);
+ assert.equal(d.vs,-394);
+ assert.ok(d.track>360&&d.track<361);
+ assert.ok(d.gs>60/.51444);
+ const tail=app.flightReadings(field,{...s,wind:0,head:-5*.51444});
+ assert.equal(tail.head,-5);
+ assert.equal((tail.from+360)%360,178);
+ assert.equal(app.flightReadings(field,{...s,wind:0,head:0}).speed,0)
+});
+
+test('rollout guidance predicts the braking distance and uses the aircraft brake model',()=>{
+ const s={...app.initial(a),z:app.target(a)-300,gs:40,h:0,touch:{sink:212}};
+ const normal=app.flightReadings(a,s);
+ assert.equal(normal.remaining,300);
+ assert.equal(normal.roll,800/app.brakeRate(a)-40/60);
+ assert.equal(normal.stopError,300-normal.roll);
+ const failure=app.flightReadings({...a,mode:'mission',job:{id:'brakes'}},s);
+ assert.ok(failure.roll>normal.roll);
+ assert.equal(app.flightReadings(a,{...s,z:app.target(a),gs:0}).stopError,0)
+});
+
+test('cockpit panels paint finite values from approach through rollout at phone and desktop sizes',()=>{
+ const ctx=new Proxy(canvas,{get:(o,k)=>typeof o[k]!=='function'?o[k]:(...args)=>{
+  for(const x of args)if(typeof x==='number')assert.ok(Number.isFinite(x),String(k));
+  return o[k](...args)
+ }});
+ const s=app.initial(a);
+ for(const [w,h,p] of [[320,404,272],[390,506,338],[844,257,133],[1360,550,244],[1920,718,310]]){
+  for(const stage of [s,{...s,z:180,h:3.2,bank:-12},{...s,touch:{sink:206},z:550,h:0,gs:50,vs:0}]){
+   app.instrumentStrip(ctx,w,h,a,stage,2);
+   const hits=app.drawConsole(ctx,w,p,a,stage,0,[],0,false,false);
+   verify(hits,w,p,['plate','range','thrust','key64']);
+   const [, ,x,y,width,height]=hits.find(([id])=>id==='range');
+   assert.ok(width>=44&&height>=32&&x>0&&y>0)
+  }
  }
 });

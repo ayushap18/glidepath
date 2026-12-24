@@ -163,8 +163,7 @@ function windshieldMesh(a){
    const pos=(t,r,z)=>[k*(x+(u-x)*t+r),1.12-2.22*t,z+.56*t];
    patch(pos(0,0,depth),pos(0,d,depth-.03),pos(1,d,depth-.03),pos(1,0,depth),col)
   };
-  const post=f.code.startsWith('A')?.014:f.engines===1?0:.026;
-  if(post)strip(0,0,post,.64,black);
+  // Pilot-side view keeps the approach lights and flight-path marker unobstructed.
   if(f.engines===1)strip(.53,.89,.044,.65,coal);
   if(f.engines===4)patch([0,1,.6],[k*.85,1,.6],[k*.85,.65,.61],[0,.78,.61],slate);
   // Outer frame, gasket, bevel, inner lip and trim.
