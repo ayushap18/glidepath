@@ -12,7 +12,7 @@
 
 </div>
 
-You're 2.48 km from the runway at 138 knots. The wind is pushing you left. The nose points right, the runway looks straight ahead, and the GPS says you're still sliding sideways. Which one do you trust?
+You're 2.48 km from the runway at 142 knots. The wind is pushing you left. The nose points right, the runway looks straight ahead, and the GPS says you're still sliding sideways. Which one do you trust?
 
 **Watch the dashed line.** It shows where you're going. In Glidepath, a good landing starts with knowing the difference between heading and track.
 
@@ -20,9 +20,9 @@ You're 2.48 km from the runway at 138 knots. The wind is pushing you left. The n
 
 **[Fly on GitHub Pages](https://ayushap18.github.io/glidepath/)** for instant play. Scores and airport edits are saved in your browser. Choose **Play online** to open the [shared daily challenge](https://glidepath-aviation.wryjellyfish16.chatgpt.site/). Set your callsign in Pilot settings. Only the owner can publish new airports from the online Airport desk.
 
-**Play in one file.** Open [Glidepath-3D-v2.1.0.html](Glidepath-3D-v2.1.0.html) on GitHub, choose **Download raw file**, then open the saved file in a browser. Look for **3D · v2.1.0** on the dashboard. The aircraft, scenery and instruments are included. Your logbook and offline scores stay in that browser.
+**Play in one file.** Open [Glidepath-3D-v2.1.0.html](Glidepath-3D-v2.1.0.html) on GitHub, choose **Download raw file**, then open the saved file in a browser. Look for **Glidepath 3D · v2.1.0** in **Pilot settings**. Drag the SKYLINE jet on the flight deck to orbit it on WebGL 2 devices, or select **3D view** to inspect it full screen. The aircraft, scenery and instruments are included. Your logbook and offline scores stay in that browser.
 
-**Start with a demonstration.** Choose **How to fly → Watch demo**, then press <kbd>C</kbd> twice to move into the cockpit. Choose **Start flight** to fly from the cockpit. Press <kbd>C</kbd> once for an outside view of your jet.
+**Start with a demonstration.** Choose **How to fly → Watch demo** to see the approach from the cockpit. Choose **Start flight** to fly from the cockpit. Press <kbd>C</kbd> once for an outside view of your jet.
 
 | Bank or steer | Nose down / up | Thrust up / down | Brakes | Camera | Instruments | Pause |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -55,6 +55,21 @@ Tap the GPS range to switch between **Auto**, **900 m** and **3,600 m**. Tap the
 | **Parked safely** | **1,000** | **All four scores count.** |
 
 The [scoring code](src/flight.js) rounds each component. The targets above give full credit. Passing a gate near its edge can cost points even when all three lights turn green.
+
+## Practice modes
+
+Choose a mode below the daily challenge. Each mode remembers its setup in this browser. Completed practice runs appear in the logbook. Only the daily challenge counts toward ranked attempts, XP, achievements and streaks.
+
+- **Free Flight** starts on final at any of seven airports. Choose lighting and an approach distance of 2.48, 3.6 or 4.8 km.
+- **Training** lets you steer while the instructor manages descent and power, practice pitch and flare with automatic steering, or fly all controls with cues.
+- **Extreme Weather** adds gusts, reduced visibility and rain. Choose a crosswind squall, monsoon dusk or night storm.
+- **Custom Flight** adds wind direction, wind speed, visibility, rain and 3D guidance gates to the Free Flight settings.
+
+## Runway and wind model
+
+The seven built-in approaches use a snapshot of [OurAirports runway data](https://ourairports.com/data/). The game uses the listed true bearing or, for Bengaluru 27R, an estimate from the two runway ends. It offsets the modeled threshold by 482 m for Mumbai 27 and 650 m for Delhi 29L. The modeled strip ends at the opposite pavement end. For custom fields use the midpoint of that segment, its length and its true bearing. The dimensions are for gameplay only. They are not declared landing distances.
+
+Wind, gusts, lighting and scenery are simulated. The wind arrow shows where the air moves relative to the nose. XWIND shows the sideways push relative to the runway. The four approach lights show two red and two white near the target path. More red means low. Manage pitch and power to hold 138 kt. Keep drift below 3.6 m/s and flare to reduce descent below 535 ft/min before touchdown. Touch down between 123 and 153 kt within the first 790 m or 32% of the strip, whichever is shorter.
 
 ## Tomorrow's runway
 

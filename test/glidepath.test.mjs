@@ -17,12 +17,13 @@ function fly(a,late=0){
 }
 const day='2026-12-23',now=Date.parse(day+'T09:00:00Z');
 function fixture(){
- const sqlite=new DatabaseSync(':memory:');sqlite.exec(readFileSync('drizzle/0000_glidepath.sql','utf8'));
+ const sqlite=new DatabaseSync(':memory:');sqlite.exec(readFileSync('drizzle/0000_glidepath.sql','utf8')+readFileSync('drizzle/0001_attempts.sql','utf8'));
  const env={DB:makeDB(sqlite),ADMIN_KEY:'fixture-only-test-owner'};
  async function req(action,{data,cookie='',admin=false,ts=now,extra={}}={}){
   const res=await handleApi(new Request('https://glidepath.example/api/'+action,{headers:{'content-type':'application/json',cookie,...(admin?{'x-admin-key':env.ADMIN_KEY}:{}),...extra},method:data?'POST':'GET',body:data?JSON.stringify(data):undefined}),env,ts);
   return {code:res.status,cookie:res.headers.get('set-cookie')?.split(';')[0],...await res.json()};
  }
+ req.db=sqlite;
  return req;
 }
 test('seven airport challenges can be flown and replayed',()=>{
@@ -69,10 +70,10 @@ test('leaderboard sorts multiple players, holds best only and isolates revisions
  const req=fixture(),p1=await req('day'),p2=await req('day');
  async function submit(p,name,late=0){
   const {token}=await req('start',{cookie:p.cookie,data:{contest:p.contest}});
-  return await req('finish',{ts:now+100000,cookie:p.cookie,data:{token,name,contest:p.contest,inputs:fly(p.a,late).inputs}});
+  return await req('finish',{ts:now+100000,cookie:p.cookie,data:{token,name,country:'IN',contest:p.contest,inputs:fly(p.a,late).inputs}});
  }
  assert.equal((await submit(p1,'Zulu',1210)).code,200);await submit(p2,'Echo');await submit(p2,'Echo',1110);
- const board=await req('board',{cookie:p2.cookie});assert.equal(board.total,2);assert.equal(board.rows[0].name,'Echo');assert.equal(board.best,1000);
+ const board=await req('board',{cookie:p2.cookie});assert.equal(board.total,2);assert.equal(board.rows[0].name,'Echo');assert.equal(board.best,fly(p2.a).result.points);assert.equal(board.tries,2);assert.equal(board.record,fly(p2.a).result.points);assert.equal(board.rows[0].tries,2);assert.equal(board.rows[0].country,'IN');
  await req('schedule',{admin:true,data:{flight:{...p1.a,speed:17}}});
  assert.equal((await req('board',{cookie:p1.cookie})).total,0);
  assert.equal((await req('start',{cookie:p1.cookie,data:{contest:p1.contest}})).code,409);
@@ -95,7 +96,7 @@ test('flight expires on the server and impossible input cannot be ranked',async(
  assert.equal((await req('board')).total,0);
 });
 test('a signed in host pilot can see the same best in another browser with the same site identity',async()=>{
- const db=new DatabaseSync(':memory:');db.exec(readFileSync('drizzle/0000_glidepath.sql','utf8'));
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync('drizzle/0000_glidepath.sql','utf8')+readFileSync('drizzle/0001_attempts.sql','utf8'));
  const env={DB:makeDB(db),HOSTED:true,OWNER_ID:'example-owner'};
  const call=async(path,payload,t=now)=>{
   const headers={'oai-authenticated-user-id':'example-owner','content-type':'application/json'};
@@ -104,5 +105,42 @@ test('a signed in host pilot can see the same best in another browser with the s
  };
  const {a,contest,admin}=await call('day');assert(admin);
  const {token}=await call('start',{contest});await call('finish',{contest,token,name:'Flyer',inputs:fly(a).inputs},now+95000);
- assert.equal((await call('board')).best,1000);
+ assert.equal((await call('board')).best,fly(a).result.points);
+});
+test('rank outside the first 100, shared global ties and one best per pilot',async()=>{
+ const req=fixture(),{cookie,contest}=await req('day');
+ assert.equal((await req('board',{cookie})).globalRank,null);
+ const put=req.db.prepare('INSERT INTO results VALUES(?,?,?,?,?,?)');
+ const me=cookie.split('=')[1];
+ put.run(contest,me,'Test',800,'{}',now);
+ put.run(contest,'earlier','Peer',800,'{}',now-1);
+ for(let i=0;i<100;i++){
+  put.run(contest,'other'+i,'Other',900,'{}',now);
+  put.run('older','other'+i,'Other',950,'{}',now)
+ }
+ const b=await req('board',{cookie});
+ assert.equal(b.rows.length,100);assert.equal(b.dailyRank,102);assert.equal(b.globalRank,101);
+ put.run('older',me,'Test',950,'{}',now);
+ assert.equal((await req('board',{cookie})).globalRank,1)
+});
+test('hands-off approach in calm air requires intervention and a flare',()=>{
+ const a={...airports[1],speed:0},s=initial(a);
+ s.x=0;
+ while(!s.end&&!s.touch)step(s,0,a);
+ assert.equal(s.end,'Hard impact');
+ assert(s.touch.sink>535)
+});
+test('late and sideways touchdowns fail even at a low sink rate',()=>{
+ const a={...airports[1],speed:0};
+ for(const [z,yaw,why] of [[820,0,'Long landing'],[300,6,'Excessive drift']]){
+  const s=Object.assign(initial(a),{h:.001,vs:-1,z,x:0,yaw});
+  step(s,0,a);assert.equal(s.end,why)
+ }
+});
+test('modeled thresholds include the two displaced runway starts',()=>{
+ for(const [a,lat,lon] of [[airports[0],19.0889,72.881104],[airports[1],28.537729,77.109528]]){
+  const [x,y]=position(a,0,0);
+  const metres=Math.hypot((x-lat)*111320,(y-lon)*111320*Math.cos(lat*Math.PI/180));
+  assert(Math.abs(metres-(a.iata==='BOM'?482:650))<2);
+ }
 });

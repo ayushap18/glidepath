@@ -1,4 +1,4 @@
-import {istDay,scheduled,validate,replay} from '../src/flight.js';
+import {istDay,scheduled,validate,replay,countryCodes} from '../src/flight.js';
 
 const send=(data,status=200,extra={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extra}});
 const bad=(message,status=400)=>send({error:message},status);
@@ -43,13 +43,18 @@ export async function handleApi(req,env,now=Date.now()){
   return send({entries:(await rows('SELECT spec,rev FROM flights WHERE day>=? ORDER BY day',day)).map(r=>({flight:JSON.parse(r.spec),rev:r.rev}))});
  }
  const entry=await get('SELECT spec,rev FROM flights WHERE day=?',day);
- const a=entry?JSON.parse(entry.spec):scheduled(day),contest=day+'@'+(entry?.rev||'v1');
+ const a=entry?JSON.parse(entry.spec):scheduled(day),contest=day+'@approach2-'+(entry?.rev||'v1');
  if(path==='/api/day'&&req.method==='GET')return send({a,contest,admin,account:!!account},200,headers);
  if(path==='/api/board'&&req.method==='GET'){
-  const list=await rows('SELECT callsign,score,data,player,ts FROM results WHERE contest=? ORDER BY score DESC, ts, player LIMIT 100',contest);
+  const list=await rows('SELECT callsign,score,data,player,ts,tries FROM results LEFT JOIN attempts USING(contest,player) WHERE contest=? ORDER BY score DESC, ts, player LIMIT 100',contest);
   const own=await get('SELECT score,data,ts FROM results WHERE contest=? AND player=?',contest,player);
   const total=await get('SELECT count(*) AS n FROM results WHERE contest=?',contest);
-  return send({contest,total:total.n,best:own?own.score:null,rows:list.map((r,i)=>({rank:i+1,me:r.player===player,name:r.callsign,score:r.score,...JSON.parse(r.data)}))},200,headers);
+  const counts=await get('SELECT tries FROM attempts WHERE contest=? AND player=?',contest,player);
+  const personal=await get('SELECT MAX(score) AS record FROM results WHERE player=?',player);
+  // Use the same tie-breaks as the visible top 100, including for pilots below it.
+  const ahead=own?await get('SELECT COUNT(*) AS n FROM results WHERE contest=? AND (score>? OR (score=? AND (ts<? OR (ts=? AND player<?))))',contest,own.score,own.score,own.ts,own.ts,player):null;
+  const global=personal.record==null?null:await get('SELECT COUNT(DISTINCT player) AS n FROM results WHERE score>?',personal.record);
+  return send({contest,dailyRank:ahead?ahead.n+1:null,globalRank:global?global.n+1:null,tries:counts?.tries??null,record:personal.record,total:total.n,best:own?own.score:null,rows:list.map((r,i)=>({rank:i+1,me:r.player===player,name:r.callsign,tries:r.tries,score:r.score,...JSON.parse(r.data)}))},200,headers);
  }
  if(!post)return bad('Route not found.',404);
  if(!cookie&&!account)return bad('Enable first-party cookies for ranked flights.',403);
@@ -58,18 +63,19 @@ export async function handleApi(req,env,now=Date.now()){
   const count=await get('SELECT count(*) AS n FROM sessions WHERE player=? AND started>?',player,now-60000);
   if(count.n>=12)return bad('Too many starts. Wait a minute.',429);
   const token=id();
-  await db.batch([query('DELETE FROM sessions WHERE started<?',now-900000),query('INSERT INTO sessions(token,player,contest,started) VALUES(?,?,?,?)',token,player,contest,now)]);
+  await db.batch([query('DELETE FROM sessions WHERE started<?',now-900000),query('INSERT INTO sessions(token,player,contest,started) VALUES(?,?,?,?)',token,player,contest,now),query('INSERT INTO attempts(contest,player,tries) VALUES(?,?,1) ON CONFLICT(contest,player) DO UPDATE SET tries=tries+1',contest,player)]);
   return send({token});
  }
  if(path==='/api/finish'){
   if(typeof data.token!=='string'||typeof data.name!=='string'||!/^[-a-zA-Z0-9_ ]{2,18}$/.test(data.name.trim()))return bad('Choose a callsign with 2–18 letters, numbers, spaces, underscores or hyphens.');
+  if(data.country!=null&&!countryCodes.includes(data.country))return bad('Choose a valid country.');
   const session=await get('SELECT started FROM sessions WHERE token=? AND player=? AND contest=? AND used=0',data.token,player,contest);
   if(!session||now-session.started>900000)return bad('Flight already recorded or expired.',409);
   let out;try{out=replay(a,data.inputs)}catch(e){return bad(e.message)}
   if(now-session.started<(out.seconds-1)*1000)return bad('Flight duration does not match the log.');
   const r=await query('UPDATE sessions SET used=1 WHERE token=? AND used=0',data.token).run();
   if(!r.meta.changes)return bad('Flight already recorded.',409);
-  await query('INSERT INTO results(contest,player,callsign,score,data,ts) VALUES(?,?,?,?,?,?) ON CONFLICT(contest,player) DO UPDATE SET callsign=excluded.callsign,score=excluded.score,data=excluded.data,ts=excluded.ts WHERE excluded.score>results.score',contest,player,data.name.trim(),out.points,JSON.stringify(out),now).run();
+  await query('INSERT INTO results(contest,player,callsign,score,data,ts) VALUES(?,?,?,?,?,?) ON CONFLICT(contest,player) DO UPDATE SET callsign=excluded.callsign,score=excluded.score,data=excluded.data,ts=excluded.ts WHERE excluded.score>results.score',contest,player,data.name.trim(),out.points,JSON.stringify({...out,country:data.country??null}),now).run();
   return send({verified:out});
  }
  return bad('Route not found.',404);

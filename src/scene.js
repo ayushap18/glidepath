@@ -150,7 +150,7 @@ function makeCanvasScene(a){
    for(let i=GATES.length-1;i>=s.gates.length;i--){
     const z=GATES[i];if(z-s.z<5)continue;
     const y=pathHeight(z)+2.8;
-    const pts=[[-38,y+15,z],[38,y+15,z],[38,y-15,z],[-38,y-15,z]].map(k=>P(...k));
+    const pts=[[-26,y+10,z],[26,y+10,z],[26,y-10,z],[-26,y-10,z]].map(k=>P(...k));
     polygon(c,pts,'#68f6ff08',i===s.gates.length?'#8dfff0ce':'#66e5dd70',2);
     for(let k=0;k<4;k++)if(pts[k])dot(c,...pts[k],2.7,'#abffef');
    }

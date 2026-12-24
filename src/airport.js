@@ -93,15 +93,21 @@ function flightWorld(a){
   const x=-B-14-i*6.5;box(x,.47,265,2,.94,1.2,concrete);
   light(x,1.08,264.2,cool,1.75,3+i);
  }
+ // Wind sleeves pivot around the masts in the vertex shader.
+ for(const z of [125,1125]){
+  box(B+22,4,z,.19,8,.19,cool);
+  light(B+22,8.5,z,red,1.1);
+  for(let j=0;j<5;j++)city.lathe(B+22,8,[[z+j,.78-j*.094],[z+j+1,.78-(j+1)*.094]],j%2?cool:[1,.19,.015],12,16)
+ }
  // Four-corner flight director frames. Transparency increases on passage.
  for(const z of GATES){
   const y=pathHeight(z)+4,teal=[.25,1,.87];
   for(const side of [-1,1]){
-   gates.box(38*side,y,z,.62,30,.1,teal);
-   gates.box(0,y+15*side,z,76,.56,.1,teal);
+   gates.box(26*side,y,z,.62,20,.1,teal);
+   gates.box(0,y+10*side,z,52,.56,.1,teal);
    for(const hand of [-1,1]){
-    gates.box(34*side,y+15*hand,z,8,1.45,.15,teal,1);
-    gates.box(38*side,y+12.8*hand,z,1.46,4.66,.15,teal,1);
+    gates.box(22*side,y+10*hand,z,8,1.45,.15,teal,1);
+    gates.box(26*side,y+7.8*hand,z,1.46,4.66,.15,teal,1);
    }
   }
  }

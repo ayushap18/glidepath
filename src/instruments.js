@@ -41,7 +41,8 @@ function paintControls(s,a,mask){
   hitRegions($('#consoleHits'),buttons);layoutStamp=stamp;
   $('#consoleHits').querySelectorAll('button').forEach(el=>{
    if(el.dataset.act.startsWith('key')||el.dataset.act==='thrust'){
-    el.tabIndex=-1;el.disabled=demonstration
+    el.tabIndex=-1;const bits=el.dataset.act==='thrust'?48:Number(el.dataset.act.slice(3));
+    el.disabled=demonstration||(a.drill==='steer'&&!(bits&3))||(a.drill==='pitch'&&!(bits&12))
    }
   });
  }
@@ -52,9 +53,9 @@ function paintControls(s,a,mask){
  }
 }
 function flightMarkup(a,demo){
- return '<main class="flight"><canvas id="scene" aria-label="Three dimensional approach. Drag to orbit."></canvas><div id="vector" hidden></div>'+
- '<div class="flightTop"><div class="routeBox">'+icon('PlaneLanding',20)+'<strong>'+a.iata+' <em>/</em> '+a.runway+'</strong><span id="dist"></span><span class="wind">'+icon('Wind',15)+deg(a.wind)+' '+a.speed+' kt</span></div>'+
+ return '<main class="flight"><canvas id="scene" aria-label="Three dimensional approach. Drag to orbit."></canvas><canvas id="glass" aria-hidden="true"></canvas><div id="vector" hidden></div>'+
+ '<div class="flightTop"><div class="routeBox">'+icon('PlaneLanding',20)+'<strong>'+a.iata+' <em>/</em> '+a.runway+'</strong><span id="dist"></span></div>'+
  '<div class="gateBox" id="flags"></div><div class="flyTools">'+btn('sound','Sound',pref.audio?'Volume2':'VolumeX')+btn('camera','Change camera (C)','Camera')+btn('hide','Toggle instruments (H)','Eye')+btn('pause','Pause (Esc)','Pause')+'</div></div>'+
- '<div id="cue" role="status"></div><div class="consoleBase"><div class="consoleInfo"><span id="coord"></span><span>'+(demo?'INSTRUCTOR DEMO':'ARROWS  ·  PITCH & BANK     W / S  ·  THRUST     SPACE  ·  BRAKE')+'</span><span id="course"></span></div><canvas id="instruments" role="img"></canvas><div id="consoleHits" class="hits" role="group" aria-label="Aircraft controls and GPS"></div>'+
+ '<div id="cue" role="status"></div><div class="consoleBase"><div class="consoleInfo"><span id="coord"></span><span>'+(demo?'INSTRUCTOR DEMO':a.drill?drills[a.drill][0].toUpperCase()+'  ·  TRAINING':'ARROWS  ·  PITCH & BANK     W / S  ·  THRUST     SPACE  ·  BRAKE')+'</span><span id="course"></span></div><canvas id="instruments" role="img"></canvas><div id="consoleHits" class="hits" role="group" aria-label="Aircraft controls and GPS"></div>'+
  '<div id="gpsCredit" '+(!pref.map||OFFLINE?'hidden':'')+'>'+mapCredit+'</div></div></main>'
 }

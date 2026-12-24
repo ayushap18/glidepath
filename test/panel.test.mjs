@@ -5,7 +5,7 @@ import {makePage} from '../scripts/page.mjs';
 // Use the actual script shipped in the download so missing bundle members fail here.
 const js=makePage(true).split('<script>')[1].split('</script>')[0];
 const shared=js.slice(0,js.indexOf('const cache={}')).replace(/^const \$=s=>document.*$/m,'');
-const app=new Function('Image','Path2D',shared+'\nreturn {drawConsole,drawDeck,deckHeight,initial,scheduled,approachRange};')(class{},class{});
+const app=new Function('Image','Path2D',shared+'\nreturn {practiceFlight,lessonMask,coach,windAt,step,streaks,addFlight,milestones,pilotRank,flightXP,approachLevel,drawConsole,drawDeck,deckHeight,initial,scheduled,approachRange};')(class{},class{});
 const a=app.scheduled('2026-12-24');
 const canvas=new Proxy({createLinearGradient(){return {addColorStop(){}}},measureText(v){return {width:String(v).length*7}}},{get:(o,k)=>o[k]??(()=>{})});
 function verify(hits,w,h,actions){
@@ -15,7 +15,7 @@ function verify(hits,w,h,actions){
 test('dashboard includes aircraft inspection and keeps actions in bounds',()=>{
  for(const [w,v] of [[320,680],[390,844],[800,760],[1024,768],[1440,900]]){
   const h=app.deckHeight(w,v);
-  verify(app.drawDeck(canvas,w,h,a,{best:null},[],{audio:false},true,{complete:false}),w,h,['hangar','fly','guide'])
+  verify(app.drawDeck(canvas,w,h,a,{best:null},[],{audio:false},true,{complete:false}),w,h,['hangar','fly','guide','free','training','custom','extreme'])
  }
 });
 test('bundled instruments paint and expose steering, GPS, throttle and brakes',()=>{
@@ -40,5 +40,60 @@ test('Pages offers a separate shared flight on desktop and mobile',()=>{
   verify(hits,w,h,['online','fly','guide','hangar']);
   const [,,x,y,b,d]=hits.find(([id])=>id==='online');
   for(const [id,,u,v,p,q] of hits)if(id!=='online')assert.ok(x+b<=u||u+p<=x||y+d<=v||v+q<=y,id);
+ }
+});
+
+test('pilot progression and approach conditions are derived from flight data',()=>{
+ assert.equal(app.flightXP({end:'Parked',points:899}),89);
+ assert.equal(app.flightXP({end:'Stall',points:500}),0);
+ assert.equal(app.pilotRank(125).fraction,.5);
+ assert.equal(app.pilotRank(250).name,'First officer');
+ assert.equal(app.pilotRank(3200).fraction,1);
+ assert.equal(app.approachLevel({...a,wind:a.heading,light:'Day'}),'Easy');
+ assert.equal(app.approachLevel({...a,wind:a.heading+90,speed:9,light:'Night'}),'Hard');
+});
+test('manual landing streaks count distinct days and expire after a missed day',()=>{
+ const days=['2026-12-30','2026-12-31','2027-01-01','2027-01-01'];
+ const flight={end:'Parked',points:910,gates:3,stop:-8};
+ const p=days.reduce((p,day)=>app.addFlight(p,{...flight,day}),{days:[],landings:0,best:0});
+ assert.equal(p.landings,4);
+ assert.equal(app.addFlight(p,{end:'Stall',day:'2027-01-02'}),p);
+ assert.deepEqual(app.streaks(p.days,'2027-01-01'),{current:3,longest:3,done:true});
+ assert.deepEqual(app.streaks(p.days,'2027-01-02'),{current:3,longest:3,done:false});
+ assert.deepEqual(app.streaks(p.days,'2027-01-03'),{current:0,longest:3,done:false});
+ assert.equal(app.milestones(p,3).filter(b=>b[3]).length,5);
+ const later=app.addFlight(p,{...flight,day:'2027-01-04',points:250,gates:1,stop:40});
+ assert.equal(app.milestones(later,3).filter(b=>b[3]).length,5);
+ assert.equal(app.streaks(later.days,'2027-01-04').current,1);
+});
+test('practice setup keeps ranked fields separate and applies custom settings',()=>{
+ const options={airport:'BOM',distance:'4800',light:'Night',speed:'0',wind:'110',visibility:'750',rain:true,guide:false};
+ const custom=app.practiceFlight('custom',options,a.day);
+ assert.equal(custom.speed,0);assert.equal(custom.distance,4800);
+ assert.equal(custom.light,'Night');assert.equal(custom.visibility,750);
+ assert.equal(custom.guide,false);assert.equal(custom.rain,true);
+ const free=app.practiceFlight('free',options,a.day);
+ assert.equal(free.speed,14);assert.equal(free.rain,undefined);
+ assert.deepEqual(a,app.scheduled(a.day));
+ const p={days:[],landings:0};
+ assert.equal(app.addFlight(p,{mode:'free',end:'Parked',points:999}),p)
+});
+test('training overrides only the controls outside each drill',()=>{
+ for(const [drill,bits] of [['steer',3],['pitch',12],['full',127]]){
+  const config=app.practiceFlight('training',{airport:'DEL',drill},a.day),s=app.initial(config);
+  const teacher=app.coach(s,config);
+  for(const m of [0,1,2,4,8,16,32,64,127]){
+   const result=app.lessonMask(config,s,m);
+   assert.equal(result&bits,m&bits);assert.equal(result&~bits,teacher&~bits)
+  }
+ }
+});
+test('each storm preset has gusts, rain and a flyable approach',()=>{
+ for(const storm of ['squall','monsoon','night']){
+  const config=app.practiceFlight('extreme',{airport:'DEL',storm},a.day),s=app.initial(config);
+  assert(config.rain&&config.visibility<2000);
+  assert.notEqual(app.windAt(config,0,100).speed,app.windAt(config,75,100).speed);
+  while(!s.end)app.step(s,app.coach(s,config),config);
+  assert.equal(s.end,'Parked')
  }
 });

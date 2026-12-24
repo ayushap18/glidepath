@@ -56,9 +56,10 @@ test('nose camera hides the jet and every airport has a finite view through touc
   assert.equal(flightLens(a,s,0,1280,720)[23],1);
  }
 });
-test('offline game embeds the district, sky, hero and both WebGL 2 shaders',()=>{
+test('offline game embeds the district, sky, interactive preview and both WebGL 2 shaders',()=>{
  const page=makePage(true);
- assert.equal(page.match(/data:image\/jpeg;base64,/g)?.length,3);
+ assert.equal(page.match(/data:image\/jpeg;base64,/g)?.length,2);
+ assert(page.includes('<canvas id="preview"'));
  assert(page.includes("canvas.getContext('webgl2'"));
  assert(page.includes('const flightVertex=')&&page.includes('const flightFragment='));
  assert(!page.includes('<script src='));

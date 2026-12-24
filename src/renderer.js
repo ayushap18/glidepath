@@ -1,11 +1,14 @@
 // Camera 0 is a close three-quarter chase. Camera 1 stays parallel to the
 // runway to judge drift. Camera 2 looks over the nose along the aircraft heading.
 function flightLens(a,s,mode,w,h,zoom=1,orbit=0){
+ const breeze=windAt(a,s.t,s.h);
  const nose=mode===2,yaw=s.yaw*RAD,bank=s.bank*RAD;
  const rollMetres=s.touch?Math.max(0,s.z-s.touch.z):0;
  const settle=bound(rollMetres/50,0,1);
  const pitch=(s.touch?(1-settle*settle*(3-2*settle))*(2.2+5*s.stick):2.2+s.stick*5)*RAD;
- const deck=4+1.63*Math.sin(pitch);
+ // Strut compression settles over the first metres of rollout.
+ const compression=s.touch ? .22*bound((s.touch.sink??0)/400,0,1)*Math.exp(-rollMetres/10)*Math.sin(rollMetres*.34):0;
+ const deck=4+1.63*Math.sin(pitch)-compression;
  const focal=Math.min(w*1.19,Math.max(w*.84,h*.89));
  const distance=6.6+(focal/w)*48.3/zoom;
  const angle=mode===0?bound(.245*Math.min(1,.88*w/h+.245)+orbit,-1.46,1.46):0;
@@ -18,11 +21,11 @@ function flightLens(a,s,mode,w,h,zoom=1,orbit=0){
   ey=s.h+deck+(nose?1.18+14*Math.sin(pitch):height),
   ez=s.z+(nose?14*Math.cos(yaw):-pivot-back*Math.cos(angle));
  return new Float32Array([
-  ex,ey,ez,0,
+  ex,ey,ez,a.visibility||0,
   2*focal/w,2*focal/h,1-2*horizon,nose?yaw:-angle,
-  s.x,s.h+deck,s.z,0,
-  yaw,pitch,bank,0,
-  a.width/2,a.length,target(a),0,
+  s.x,s.h+deck,s.z,Number(!!a.rain),
+  yaw,pitch,bank,breeze.speed,
+  a.width/2,a.length,target(a),(breeze.from-a.heading+180)*RAD,
   s.t/HZ,Number(a.light==='Day'),Number(a.light==='Night'),bound(rollMetres/31,0,1),
   w,h,nose?bank:0,nose?pitch-.034:0
  ])
@@ -57,21 +60,29 @@ function initFlightGPU(gl,a){
  });
  // Embedded textures stay available when the HTML is opened from disk.
  let alive=true;
- const textures=[skyTexture,districtTexture].map((image,i)=>{
+ // A mipmapped alpha mask keeps the name sharp in inspection and chase views.
+ const nameplate=document.createElement('canvas');
+ nameplate.width=1024;nameplate.height=128;
+ const lettering=nameplate.getContext('2d');
+ lettering.font='italic 900 144px Arial, sans-serif';
+ lettering.textAlign='center';
+ lettering.letterSpacing='16px';
+ lettering.fillText('SKYLINE',520,115,980);
+ const textures=[skyTexture,districtTexture,nameplate].map((image,i)=>{
   const tex=gl.createTexture(),t=gl.TEXTURE_2D;
   const bind=()=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(t,tex)};
-  bind();gl.uniform1i(gl.getUniformLocation(program,i?'district':'skyMap'),i);
+  bind();gl.uniform1i(gl.getUniformLocation(program,['skyMap','district','nameplate'][i]),i);
   gl.texImage2D(t,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([105,121,143,255]));
   gl.texParameteri(t,gl.TEXTURE_WRAP_S,i?gl.REPEAT:gl.MIRRORED_REPEAT);
   gl.texParameteri(t,gl.TEXTURE_WRAP_T,i?gl.REPEAT:gl.CLAMP_TO_EDGE);
   gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   const load=()=>{
-   if(!alive||!image.naturalWidth)return;
+   if(!alive||!(image.naturalWidth||image.width))return;
    bind();gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
    gl.generateMipmap(t);
   };
-  if(image.complete)load();else image.addEventListener('load',load,{once:true});
+  if(image===nameplate||image.complete)load();else image.addEventListener('load',load,{once:true});
   return tex
  });
  return {
@@ -127,7 +138,14 @@ function makeScene(a){
   }
   if(gpu&&gl.isContextLost())canvas=fallback(canvas);
   if(gpu)gpu.draw(canvas,s,mode,guide,zoom,orbit);
-  else software(canvas,s,mode===2,guide,zoom,mode===1);
+  else{
+   software(canvas,s,mode===2,guide,zoom,mode===1);
+   if(a.visibility){
+    const c=canvas.getContext('2d');
+    c.save();c.resetTransform();c.fillStyle=a.light==='Night'?'#253346':'#b2bdc7';
+    c.globalAlpha=bound(-s.z/a.visibility*.6,.09,.78);c.fillRect(0,0,canvas.width,canvas.height);c.restore()
+   }
+  }
  }
  render.accelerated=()=>Boolean(gpu);
  render.release=()=>{gpu?.release();gpu=null;gl=null;software=null};

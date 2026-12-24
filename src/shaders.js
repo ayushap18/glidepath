@@ -43,6 +43,16 @@ void main(){
   ray.zx=turn(lens.w)*ray.zx;
   world=ray;return;
  }
+ if(pass==2&&kind==12){
+  vec2 mast=vec2(p.z<600.?125.:1125.,field.x+22.);
+  float along=p.z-mast.x;
+  float extension=clamp(U[3].w/15.,.12,1.);
+  p.y-=along*(1.-extension)*.82;
+  p.x+=.052*along*sin(clockTime*8.-along*2.);
+  p.z=mast.x+along*extension;
+  p.zx=mast+turn(field.w)*(p.zx-mast);
+  normalV.zx=turn(field.w)*normal.zx;
+ }
  if(pass==8){
   // Near geometry moves relative to the eye under roll and pitch.
   p.xy-=vec2(.047*U[6].z,.135*U[6].w);
@@ -84,6 +94,7 @@ flat in int kind;
 out vec4 frag;
 uniform sampler2D skyMap;
 uniform sampler2D district;
+uniform sampler2D nameplate;
 float sat(float f){return clamp(f,0.,1.);}
 float sq(float f){return f*f;}
 float hash(vec2 p){
@@ -103,7 +114,8 @@ vec3 haze(vec3 v){
  return mix(mix(warm,vec3(.748,.846,.92),day),vec3(.174,.228,.349),night);
 }
 vec3 fog(vec3 col,vec3 v,float d){
- float f=1.-exp(-max(d-70.,0.)*(.000377+night*.000096));
+ float density=U[0].w>0.?3./U[0].w:.000377+night*.000096;
+ float f=1.-exp(-max(d-70.,0.)*density);
  return mix(col,haze(v),f*(.88+.12*smoothstep(3500.,15000.,d)));
 }
 vec3 atmosphere(vec3 v){
@@ -114,6 +126,7 @@ vec3 atmosphere(vec3 v){
  vec3 zenith=mix(mix(vec3(.066,.124,.263),vec3(.062,.334,.675),day),vec3(.019,.039,.1),night);
  c=mix(c,zenith,smoothstep(.302,.424,y));
  c=mix(haze(v),c,smoothstep(-.003,.028,y));
+ if(U[2].w>0.)c=mix(c,mix(haze(v),vec3(.11,.14,.18),smoothstep(.0,.3,y)),.77);
  return c;
 }
 vec3 ambient(){return mix(mix(vec3(.48,.51,.636),vec3(.68,.749,.834),day),vec3(.198,.25,.38),night);}
@@ -147,6 +160,7 @@ vec3 fieldColor(vec3 v,float dist){
    float streak=noise(vec2(x*3.,z*.047))*.6+noise(vec2(x*1.32,z*.007))*.4;
    float rubber=exp(-sq((ax-3.7)*.36))*(.39+.74*streak)*smoothstep(60.,275.,z)*(1.-smoothstep(530.,1500.,z));
    tarmac=tarmac*(.92-.12*seams*detail-.46*rubber)+vec3(.08*(streak-.4)+.08*detail*(fine-.5));
+   if(U[2].w>0.)tarmac=mix(tarmac*.62,haze(v),.19+.09*streak);
    float dash=bar(tick(z-145.,60.),15.,dz)*bar(ax,.5,dx)*step(129.,z);
    float side=bar(ax-b+1.4,.62,dx);
    float thresh=bar(z-26.,16.,dz)*bar(tick(ax-4.7,3.35),.96,dx)*step(3.,ax)*step(ax,b-3.);
@@ -180,6 +194,7 @@ vec3 architecture(vec3 v,float dist){
  vec3 N=normalize(normalV),sun=sunDir();
  vec3 light=ambient()*(.62+.38*N.y)+lightColor()*(.39+.23*day)*sat(dot(N,sun));
  vec3 c=base*light;
+ if(kind==12)return fog(base*(.72+.34*day),v,dist);
  if(kind==3)return fog(vec3(.95,.94,.89)*(ambient()+.31),v,dist);
  if(kind>0&&N.y<.4){
   float axis=abs(N.x)>.5?local.z:local.x;
@@ -212,6 +227,10 @@ vec3 aircraft(vec3 v){
   paint=mix(ink,paint,smoothstep(-aa,aa,curl));
   paint=mix(paint,orange,bar(curl-.14,.112,aa));
   paint=mix(paint,ink,bar(curl-.332,.031,aa));
+  // Reverse the longitudinal axis on the port side so both sides read left to right.
+  vec2 uv=vec2(.5+sign(local.x)*(z-5.45)/10.6,(1.83-y)/.98);
+  if(all(greaterThan(uv,vec2(0)))&&all(lessThan(uv,vec2(1))))
+   paint=mix(paint,ink,texture(nameplate,uv).a);
   float doors=min(abs(z+9.44),abs(z-11.84));
   float win=tick(z-.22,.708);
   if(z>-10.3&&z<12.8&&doors>.67){
@@ -311,6 +330,7 @@ void main(){
    if(kind==1)light=step(.98,cos(clockTime*5.6+1.));
    if(kind==2)light=pow(sat(cos(clockTime*5.6+1.6)),23.);
   }
+  if(pass==3&&U[0].w>0.)light*=exp(-1.6*dist/U[0].w);
   vec3 bulb=base;
   if(pass==3&&kind>=3){
    float error=origin.y-4.-max(0.,265.-origin.z)*.052408;

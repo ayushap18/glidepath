@@ -39,19 +39,14 @@ function hitRegions(container,buttons){
   Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
  })
 }
-function fitPhoto(c,photo,x,y,w,h,anchor=.5){
- if(!photo.complete||!photo.naturalWidth)return;
- const r=Math.max(w/photo.naturalWidth,h/photo.naturalHeight),sw=w/r,sh=h/r;
- c.drawImage(photo,(photo.naturalWidth-sw)*anchor,(photo.naturalHeight-sh)*.48,sw,sh,x,y,w,h)
-}
 function jetGlyph(c,x,y,size,angle,color){
  c.save();c.translate(x,y);c.rotate(angle);c.scale(size/30,size/30);
- polygon(c,[[0,-16],[2,-12],[2,-4],[14,3],[14,6],[2,3],[1.5,10],[6,13],[6,15],[0,13],[-6,15],[-6,13],[-1.5,10],[-2,3],[-14,6],[-14,3],[-2,-4],[-2,-12]],color,'#061621',.86);c.restore()
+ polygon(c,[[0,-16],[2,-12],[2,-4],[14,3],[14,6],[2,3],[1.5,10],[6,13],[6,15],[0,13],[-6,15],[-6,13],[-1.5,10],[-2,3],[-14,6],[-14,3],[-2,-4],[-2,-12]],color,'#0f0f0f',.86);c.restore()
 }
 // Runway coordinate schematic. The approach is tilted to fit a wide briefing card.
 function briefingMap(c,x,y,w,h,a){
  const {rect,txt,label,ramp}=brush(c);
- c.save();rect(x,y,w,h,10,'#0b1c2a');c.clip();c.translate(x,y);
+ c.save();rect(x,y,w,h,10,'#030303');c.clip();c.translate(x,y);
  const rng=seedRand(a.length);
  for(let i=0;i<140;i++){
   const X=rng()*w,Y=rng()*h;
@@ -65,69 +60,146 @@ function briefingMap(c,x,y,w,h,a){
  c.translate(w*.09,h*.765);c.rotate(ang);
  for(let r=500;r<6800;r+=500){c.beginPath();c.arc(rw,0,r*sc,0,Math.PI*2);c.strokeStyle='#85c4eb2e';c.lineWidth=.9;c.stroke()}
  line(c,0,0,rw,0,'#ff91e032',9);line(c,0,0,rw,0,violet,2);
- rect(rw,-8,dist-rw,16,2,'#60778a','#cbd9e1');
+ rect(rw,-8,dist-rw,16,2,'#5b5b5b','#cbd9e1');
+ rect(rw+125*sc,-7,280*sc,14,1,'#54e7bd99');
  c.setLineDash([7,6]);line(c,rw+3,0,dist-3,0,ice,1.5);c.setLineDash([]);
  for(const end of [rw+3,dist-10])for(let j=-6;j<7;j+=3)line(c,end,j,end+7,j,ice,1.3);
  const mark=rw+target(a)*sc;line(c,mark,-13,mark,13,coral,3);
  const tag=(x,y,text,color,off=0)=>{c.save();c.translate(x,y);c.rotate(-ang);label(text,off,0,11,color,'center');c.restore()};
  GATES.forEach((z,i)=>{
   const u=(z-START)*sc;
-  polygon(c,[[u,-5],[u+5,0],[u,5],[u-5,0]],'#102430',aqua,1.7);
+  polygon(c,[[u,-5],[u+5,0],[u,5],[u-5,0]],'#1a1a1a',aqua,1.7);
   if(w>415||i===0)tag(u,-16,'G'+(i+1),aqua)
  });
  tag(rw+5,-22,'RWY '+a.runway,ice);tag(mark,23,'STOP',gold);
  jetGlyph(c,0,0,25,Math.PI/2,ice);c.restore();
  label('APP  '+deg(a.heading),x+12,y+15,11,'#bfcede');
- label('3.0°',x+w-12,y+h-14,11,aqua,'right')
+ windDial(c,x+w-24,y+h-25,a.wind-a.heading+ang/RAD+90);
+ label(a.speed+' kt',x+w-48,y+h-24,11,aqua,'right')
 }
+function windDial(c,x,y,from){
+ c.save();c.translate(x,y);dot(c,0,0,17,'#1a1a1a');
+ for(let i=0;i<8;i++){line(c,0,-16,0,-13,'#91afc6');c.rotate(Math.PI/4)}
+ c.rotate(from*RAD);line(c,0,-10,0,9,aqua,2);
+ polygon(c,[[-5,4],[5,4],[0,11]],aqua);c.restore()
+}
+function landingDials(c,x,y,w,h,a){
+ const {txt,label}=brush(c),cw=w/2,ch=h/2;
+ const entries=[['Airspeed','138 kt',138/200,aqua],['Glidepath','3.0°',.5,'#88beff'],['Flare','12 ft',12/30,'#d8a0ff'],['Stop',target(a).toLocaleString('en-US')+' m',target(a)/a.length,gold]];
+ entries.forEach(([name,value,f,color],i)=>{
+  const X=x+i%2*cw,Y=y+ch*(.5+Math.floor(i/2)),r=Math.min(22,ch*.32,cw*.145),cx=X+r+6;
+  const arc=(v,col)=>{c.beginPath();c.arc(cx,Y, r,Math.PI*.75,Math.PI*(.75+1.5*v));c.strokeStyle=col;c.lineWidth=3;c.stroke()};
+  arc(1,'#363636');arc(f,color);
+  const angle=Math.PI*(.75+1.5*f);
+  line(c,cx,Y,cx+Math.cos(angle)*(r-4),Y+Math.sin(angle)*(r-4),ice,1.6);dot(c,cx,Y,2.3,color);
+  const tx=cx+r+8,room=X+cw-tx-3;
+  txt(name,tx,Y-10,12,'#b8c9dc',500,'left',false,room);
+  label(value,tx,Y+10,15,ice,'left',room)
+ });
+ line(c,x+4,y+ch,x+w-4,y+ch,'#9db4cc29')
+}
+function modeHeight(w){return w<720?146:w<1020?85:98}
 function deckHeight(w,h){
- return w<720?Math.max(1224,h):w<1020?Math.max(916,h):Math.max(726,Math.min(1160,h))
+ return modeHeight(w)+(w<720?Math.max(1320,h):w<1020?Math.max(946,h):Math.max(740,Math.min(1100,h)))
 }
-function drawDeck(c,w,h,a,board,log,pilot,ready,photo){
- const {rect,ramp,txt,label,iconAt}=brush(c),hits=[];
+function deckLayout(w,h){
  const small=w<720,mid=w<1020,tiny=w<380;
- const width=Math.min(w-(small?28:mid?50:Math.min(136,w*.085)),1650),left=(w-width)/2,right=w-left;
- const head=small?104:78,gap=small?12:mid?15:20;
- const top=head+gap,hero=small?440:mid?390:Math.round((h-153)*.59);
+ const width=Math.min(w-(small?28:mid?44:Math.min(136,w*.074)),1650),left=(w-width)/2,right=w-left;
+ const head=small?106:74,gap=small?12:mid?15:20;
+ const top=head+gap,hero=small?472:mid?Math.min(520,370+(h-modeHeight(w)-946)*.55):Math.round((h-modeHeight(w)-153)*.59);
+ const previewWidth=small?width:Math.round(width*.535);
+ return {small,mid,tiny,width,left,right,head,gap,top,hero,previewWidth,previewHeight:small?193:hero}
+}
+// Experience stays on this device and never changes a submitted score.
+function flightXP(flight){
+ return flight.end==='Parked'?Math.floor((flight.points||0)/10):0
+}
+function pilotRank(xp){
+ const levels=[['Cadet',0],['First officer',250],['Captain',1000],['Senior captain',3000]];
+ const i=levels.findLastIndex(([,min])=>xp>=min);
+ const [name,min]=levels[i],next=levels[i+1]?.[1];
+ return {name,next,nextName:levels[i+1]?.[0],fraction:next?(xp-min)/(next-min):1}
+}
+function approachLevel(a){
+ const cross=Math.abs(a.speed*Math.sin((a.wind-a.heading)*RAD));
+ const difficulty=cross+(a.light==='Night'?4:a.light==='Dusk'?2:0);
+ return difficulty>=11?'Hard':difficulty>=5?'Medium':'Easy'
+}
+function windshieldHUD(c,x,y,w,h,a){
+ const {rect,label}=brush(c),cx=x+w/2,cy=y+h*.50,col='#a1ffcf';
+ const span=Math.min(138,w*.27),unit=span/22,bar=y+h*.17;
+ c.save();c.shadowColor='#000';c.shadowBlur=4;
+ rect(cx-span-8,bar-16,span*2+16,34,5,'#030805ad');
+ for(let d=Math.ceil((a.heading-22)/5)*5;d<=a.heading+22;d+=5){
+  const u=cx+(d-a.heading)*unit;
+  if(Math.abs(u-cx)<24)continue;
+  line(c,u,bar+11,u,bar+(d%10?7:4),col);
+  if(d%10===0)label(pad(((d+360)%360)/10),u,bar-4,10,col,'center')
+ }
+ rect(cx-22,bar-12,44,25,3,'#040907',col);
+ label(deg(a.heading),cx,bar+1,14,col,'center');
+ for(const side of [-1,1]){
+  const u=cx+side*w*.29;
+  rect(u-22,cy-20,44,40,4,'#020604bc','#a1ffcf88');
+  label(side<0?'IAS':'AGL',u,cy-9,10,col,'center');
+  label(side<0?'138':Math.round(pathHeight(-850)*3.28084),u,cy+7,15,col,'center');
+  for(let i=-3;i<=3;i++)line(c,u-side*26,cy+i*9,u-side*(i%3?30:35),cy+i*9,col);
+  line(c,cx+side*9,cy,cx+side*27,cy,col,2);
+  line(c,cx+side*9,cy,cx+side*9,cy+5,col,2)
+ }
+ dot(c,cx,cy,2,col);
+ if(w>430)label('RWY '+a.runway+'   /   850 M',x+26,y+h-38,12,col);
+ c.restore()
+}
+function drawDeck(c,w,h,a,board,log,pilot,ready,accelerated,external=false){
+ const {rect,ramp,txt,label,iconAt}=brush(c),hits=[];
+ const {small,mid,tiny,width,left,right,head,gap,top,hero,previewWidth,previewHeight}=deckLayout(w,h);
  const hit=(...v)=>hits.push(v);
- rect(0,0,w,h,0,ramp(0,0,w,h,'#0d1826','#070f1b','#091420'));
+ rect(0,0,w,h,0,ramp(0,0,w,h,'#080808','#000000','#050505'));
  const logoY=small?29:head/2;
  c.save();c.translate(left,logoY-15);c.scale(.81,.81);
  polygon(c,[[1,20],[46,2],[25,36],[21,23]],coral);
  polygon(c,[[21,23],[46,2],[16,21]],'#ffc098');polygon(c,[[21,23],[22,35],[27,29]],'#c3522a');c.restore();
  txt('Glidepath',left+44,logoY,small?22:25,ice,700);
- const nav=small?[['home','Deck','Plane'],['board','Rankings','Trophy'],['book','Logbook','BookOpen'],['desk','Airports','TowerControl']]:
+ const full=w>=1100,compact=w<940;
+ const nav=compact?[['home','Deck','Plane'],['board','Rankings','Trophy'],['book','Logbook','BookOpen'],['desk','Airports','TowerControl']]:
  [['home','Flight deck','Plane'],['board','Leaderboard','Trophy'],['book','Logbook','BookOpen'],['desk','Airport desk','TowerControl']];
- const nw=small?width:Math.min(580,width-376),nx=small?left:(w-nw)/2,ny=small?80:logoY;
+ const nw=small?width:Math.min(600,width-(full?440:335)),nx=small?left:left+180+(width-180-nw-(full?240:138))/2,ny=small?81:logoY;
  nav.forEach(([action,name,glyph],i)=>{
-  const size=nw/4,X=nx+(i+.5)*size,color=i?zinc:ice,big=!mid||width>850;
+  const size=nw/4,X=nx+(i+.5)*size,big=size>=133;
+  if(!i)rect(X-size/2+2,ny-19,size-4,38,10,'#ff78451b','#ff915133');
   if(big)iconAt(glyph,X-size*.39,ny,16,i?zinc:coral);
-  txt(name,X+(big?10:0),ny,small?12:mid?13:15,color,i?490:620,'center',false,size-(big?30:6));
-  hit(action,name,X-size/2,ny-21,size,42);
-  if(i===0)rect(X-size*.39,head-3,size*.78,3,2,coral)
+  txt(name,X+(big?10:0),ny,small?12:14,i?'#b5c6d8':'#ff996b',i?500:650,'center',false,size-(big?31:6));
+  hit(action,name,X-size/2,ny-21,size,42)
  });
- for(const [id,ico,d,title] of [['sound',pilot.audio?'Volume2':'VolumeX',116,'Sound'],['settings','Settings',70,'Settings'],['profile','User',20,'Pilot profile']]){
-  const X=right-d;
-  if(id==='profile')rect(X-18,logoY-18,36,36,18,'#213343','#526577');
-  iconAt(ico,X,logoY,19,'#d4dfeb');hit(id,title,X-21,logoY-21,42,42)
+ const px=right-(full?136:19);
+ for(const [id,ico,d,title] of [['sound',pilot.audio?'Volume2':'VolumeX',91,'Sound'],['settings','Settings',48,'Settings']]){
+  iconAt(ico,px-d,logoY,19,'#d4dfeb');hit(id,title,px-d-20,logoY-21,40,42)
  }
+ const callsign=pilot.name||'GP',xp=pilot.xp||0,rank=pilotRank(xp);
+ rect(px-17,logoY-17,34,34,17,'#232323','#5ec3ba');
+ label(callsign.slice(0,2).toUpperCase(),px,logoY,14,aqua,'center');
+ if(full){
+  txt(callsign,px+26,logoY-8,14,ice,600,'left',false,106);
+  label(rank.name.toUpperCase()+' · '+xp+' XP',px+26,logoY+10,10,aqua,'left',106)
+ }
+ hit('profile','Pilot profile · '+callsign+' · '+rank.name+' · '+xp+' XP',px-20,logoY-21,right-px+20,42);
  line(c,0,head,w,head,'#bcd5ff26');
- c.save();rect(left,top,width,hero,21,'#102237');c.clip();
- if(small){
-  fitPhoto(c,photo,left,top,width,220,.83);
-  rect(left,top,width,245,0,ramp(0,top+123,0,top+220,'#0b192700','#0b1927'));
-  rect(left,top+219,width,hero-210,0,'#0b1927')
- }else{
-  const pw=width*.846;
-  fitPhoto(c,photo,right-pw,top,pw,hero,.7);
-  rect(left,top,width,hero,0,ramp(left,0,left+width*.62,0,'#081624','#081624','#081624e3','#08162477','#08162400'));
-  rect(left,top,width,hero,0,ramp(0,top,0,top+hero,'#0816241c','#08162400','#040d1b4d'))
- }
- c.restore();rect(left,top,width,hero,21,null,'#aecbfa35');
- const inset=small?17:Math.min(60,width*.041),x=left+inset;
- const textW=small?width-2*inset:width*.43;
- const first=top+(small?189:hero*.151),titleSize=small?41:Math.min(100,hero*.208,width*.069);
- const cityY=first+(small?37:hero*.167),airportY=cityY+titleSize*.74;
+ // A recessed flight display alongside the simulator windshield.
+ const vx=right-previewWidth;
+ rect(left,top,width,hero,12,ramp(0,top,0,top+hero,'#282828','#101010','#171717'),'#515151');
+ c.save();rect(vx+7,top+7,previewWidth-14,previewHeight-14,7,null);c.clip();
+ c.clearRect(vx,top,previewWidth,previewHeight);
+ rect(vx,top,previewWidth,previewHeight,0,ramp(0,top,0,top+previewHeight,'#00000080','#00000005','#00000014','#000000b0'));
+ if(!external)windshieldHUD(c,vx,top,previewWidth,previewHeight,a);
+ c.restore();
+ rect(vx+7,top+7,previewWidth-14,previewHeight-14,7,null,'#030303',3);
+ const panelY=small?top+previewHeight:top+7;
+ rect(left+7,panelY,small?width-14:vx-left-9,top+hero-panelY-7,7,'#050505','#393939');
+ const inset=small?21:Math.min(54,width*.034),x=left+inset;
+ const textW=small?width-2*inset:vx-x-inset;
+ const first=top+(small?217:hero*.124),titleSize=small?41:Math.min(100,hero*.19,width*.066);
+ const cityY=first+(small?38:hero*.161),airportY=cityY+titleSize*.74;
  dot(c,x+4,first,4,coral);
  label('DAILY CHALLENGE',x+17,first,small?10:13,'#ff9468');
  label(titleDay(a.day).toUpperCase(),x+(small?128:173),first,small?10:12,'#c5d3e2','left',textW-(small?128:173));
@@ -135,97 +207,155 @@ function drawDeck(c,w,h,a,board,log,pilot,ready,photo){
  rect(x,airportY-12,48,24,5,'#d9e9ff12','#d9e9ff48');label(a.iata,x+24,airportY,13,ice,'center');
  const name=a.name.length>(small?29:47)?a.name.slice(0,small?28:46)+'…':a.name;
  txt(name,x+59,airportY,small?13:16,'#d6e1ef',450,'left',false,textW-55);
- const condY=top+(small?299:hero*.614),limit=Math.min(textW,480);
+ const condY=top+(small?327:hero*.56),limit=Math.min(textW,480);
  [['PlaneLanding','RUNWAY',a.runway],['Wind','WIND',deg(a.wind)+' / '+a.speed+' kt'],[a.light==='Day'?'CloudSun':a.light==='Night'?'Moon':'Sunset','LIGHT',a.light]].forEach(([ico,name,value],i)=>{
   const X=x+[0,.29,.735][i]*limit;
-  if(i&&!tiny)line(c,X-limit*.047,condY-8,X-limit*.047,condY+37,'#ffffff40');
-  iconAt(ico,X+8,condY,16,'#bacee3');label(name,X+21,condY,small?10:12,'#bacee3');
-  txt(value,X,condY+27,small?16:20,ice,620,'left',false,limit*[.23,.39,.26][i])
+  const cell=limit*[.26,.415,.265][i];
+  rect(X-4,condY-14,cell,54,4,'#101110','#323432');
+
+  iconAt(ico,X+8,condY,13,'#b6bab9');label(name,X+18,condY,small?10:11,'#c6ccca','left',cell-24);
+  label(value,X+2,condY+23,small?15:19,'#94f5ce','left',cell-11)
  });
- const bh=small?48:Math.min(58,hero*.142),by=top+hero-bh-(small?21:hero*.103),bw=Math.min(196,limit*.51);
+ const bh=small?48:Math.min(58,hero*.142),by=top+hero-bh-(small?19:hero*.078),bw=Math.min(196,limit*.51);
  for(const [action,name,ico,X,size,main] of [[ready?'fly':'retry',ready?'Start flight':'Reconnect','Play',x,bw,true],['guide','How to fly','CircleHelp',x+bw+12,Math.min(168,limit-bw-12),false]]){
-  rect(X,by,size,bh,11,main?ramp(0,by,0,by+bh,'#ff9465','#ff703a'):'#0e2132c9',main?'#ffae80':'#a9c1d654');
-  const col=main?'#111823':ice;
+  rect(X,by,size,bh,6,main?ramp(0,by,0,by+bh,'#ff9465','#ff703a'):'#202020',main?'#ffae80':'#a9c1d654');
+  const col=main?'#131313':ice;
   iconAt(ico,X+size*.19,by+bh/2,18,col);
   txt(name,X+size*.56,by+bh/2,small?14:16,col,650,'center',false,size*.67);
   hit(action,name,X,by,size,bh)
  }
- const badgeX=small?left+13:right-135,badgeY=top+14;
- rect(badgeX,badgeY,116,30,15,'#071727ee','#8af4da88');
- label('3D · v'+VERSION,badgeX+58,badgeY+15,12,aqua,'center',103);
+ const level=approachLevel(a),infoY=by-(small?22:hero*.069);
+ const levelColor=level==='Hard'?coral:level==='Medium'?gold:aqua;
+ for(let i=0;i<3;i++){
+  const n=[ 'Easy','Medium','Hard' ].indexOf(level);
+  rect(x+i*6,infoY+6-(i+1)*4,4,(i+1)*4,1,i<=n?levelColor:'#414141')
+ }
+ label(level.toUpperCase(),x+24,infoY,11,levelColor);
+ line(c,x+81,infoY-6,x+81,infoY+6,'#ffffff42');
+ label('TWIN-ENGINE JET',x+95,infoY,11,'#c5d5e8');
  if(OFFLINE&&typeof location!=='undefined'&&location.hostname==='ayushap18.github.io'){
   const posX=right-151,posY=top+61;
   rect(posX,posY,138,42,21,aqua,'#ffffff80');
-  iconAt('Trophy',posX+22,posY+21,16,'#092328');
-  txt('Play online',posX+39,posY+21,14,'#092328',700);
+  iconAt('Trophy',posX+22,posY+21,16,'#151515');
+  txt('Play online',posX+39,posY+21,14,'#151515',700);
   hit('online','Play online',posX,posY,138,42)
  }
- const ux=right-137,uy=small?top+13:top+hero-60;
- rect(ux,uy,118,39,20,'#07111fcb','#ffffff55');iconAt('Move',ux+21,uy+19,16,aqua);
- txt('3D view',ux+41,uy+19,14,ice,600);hit('hangar','Inspect aircraft in 3D',ux,uy,118,39);
- const bottom=top+hero+gap,cardH=small?Math.floor((h-bottom-76)/3):mid?Math.floor((h-bottom-67)/2):h-bottom-59;
+ const uy=top+previewHeight-(small?48:56),ux=right-118;
+ const previewKey=(id,name,glyph,X,size,title)=>{
+  rect(X,uy,size,34,5,'#060606ef','#757977');
+  iconAt(glyph,X+17,uy+17,15,aqua);
+  txt(name,X+32,uy+17,12,ice,580,'left',false,size-39);
+  hit(id,title,X,uy,size,34)
+ };
+ previewKey('hangar','3D view','Move',ux,100,'Inspect aircraft in 3D');
+ previewKey('viewpoint',external?'Cockpit':'Exterior','Camera',ux-116,108,external?'Cockpit view':'Exterior view');
+ if(external&&accelerated&&previewWidth>395)label('DRAG TO ORBIT',vx+24,uy+17,11,ice);
+ const cols=small?2:4,mGap=small?10:gap,modeW=(width-(cols-1)*mGap)/cols;
+ const modeH=small?62:modeHeight(w)-gap;
+ Object.entries(flightModes).forEach(([id,[name,glyph,note,color]],i)=>{
+  const X=left+(i%cols)*(modeW+mGap),Y=top+hero+gap+Math.floor(i/cols)*(modeH+mGap);
+  const badge=modeW>195,offset=badge?62:36;
+  rect(X,Y,modeW,modeH,8,ramp(X,Y,X,Y+modeH,'#242424','#121212','#0b0b0b'),'#414141');
+  line(c,X+9,Y+2,X+modeW-9,Y+2,'#ffffff12');
+  rect(X+14,Y+1,25,2,1,color);
+  if(badge)rect(X+13,Y+modeH/2-19,38,38,6,'#060606','#353535');
+  iconAt(glyph,X+(badge?32:19),Y+modeH/2,badge?21:17,color);
+  txt(name,X+offset,Y+modeH/2-10,small?13:15,ice,650,'left',false,modeW-offset-8);
+  txt(note,X+offset,Y+modeH/2+11,small?11:12,'#acbfd2',450,'left',false,modeW-offset-8);
+  hit(id,name,X,Y,modeW,modeH)
+ });
+ const bottom=top+hero+gap+modeHeight(w),cardH=small?Math.floor((h-bottom-76)/3):mid?Math.floor((h-bottom-67)/2):h-bottom-59;
  const mapWidth=small||mid?width:(width-gap*2)*.458;
  const shortW=small?width:mid?(width-gap)/2:(width-gap*2-mapWidth)/2;
  const card=(X,Y,W,H,title,glyph,action)=>{
-  rect(X,Y,W,H,16,ramp(X,Y,X+W*.35,Y+H,'#132437','#0e1b2b'),'#a7bddb29');
+  rect(X,Y,W,H,9,ramp(X,Y,X,Y+H,'#171717','#080808'),'#3a3a3a');
   iconAt(glyph,X+27,Y+28,19,aqua);txt(title,X+47,Y+28,17,ice,600);
   iconAt('ChevronRight',X+W-24,Y+28,17,zinc);hit(action,title,X,Y,W,H)
  };
- card(left,bottom,mapWidth,cardH,'Approach plate','Map','plate');
+ card(left,bottom,mapWidth,cardH,'Approach map','Map','plate');
  label(a.icao,left+mapWidth-48,bottom+28,12,zinc,'right');
  briefingMap(c,left+15,bottom+52,mapWidth-30,cardH-96,a);
  label(a.length.toLocaleString('en-US')+' × '+a.width+' m',left+19,bottom+cardH-22,12,'#d3dfed');
  label('3 GATES   /   2.48 km',left+mapWidth-18,bottom+cardH-22,11,zinc,'right');
  const X=mid?left:left+mapWidth+gap,Y=mid?bottom+cardH+gap:bottom;
  const lastX=small?left:X+shortW+gap,lastY=small?Y+cardH+gap:Y;
- card(X,Y,shortW,cardH,'Landing brief','ClipboardList','guide');
- const brief=[['Approach','138 kt'],['Glidepath','3.0°'],['Flare','12 ft AGL'],['Stop marker',target(a).toLocaleString('en-US')+' m']];
- brief.forEach(([k,v],i)=>{
-  const row=(cardH-64)/4,ry=Y+52+row*(i+.5);
-  if(i)line(c,X+19,ry-row/2,X+shortW-19,ry-row/2,'#9db4cc23');
-  txt(k,X+19,ry,14,'#adbdce',460);
-  label(v,X+shortW-19,ry,14,i===3?gold:ice,'right')
- });
+ card(X,Y,shortW,cardH,'Landing targets','ClipboardList','guide');
+ landingDials(c,X+12,Y+45,shortW-24,cardH-53,a);
  card(lastX,lastY,shortW,cardH,'Pilot record','Trophy','board');
- const lx=lastX+19,ly=lastY+cardH*.42;
- txt(board.best??'—',lx,ly,Math.min(40,cardH*.174),ice,660);
- label('/ 1,000',lx+(board.best==null?49:94),ly+3,14,zinc);
- txt('Best today',lx,ly+28,13,zinc,450);
- if(shortW>280){
-  const rx=lastX+shortW-59,ry=ly+7;
-  for(let j=0;j<32;j++){
-   const ang=j*Math.PI/16;
-   line(c,rx+29*Math.cos(ang),ry+29*Math.sin(ang),rx+36*Math.cos(ang),ry+36*Math.sin(ang),j<32*(board.best||0)/1000?aqua:'#425c73',2.6)
-  }
-  iconAt('Award',rx,ry,28,board.best?gold:zinc)
- }
- const countY=lastY+cardH-30;
- line(c,lx,countY-24,lastX+shortW-19,countY-24,'#b7cee72a');
- txt('Flights logged',lx,countY,14,'#adbdce',450);label(log.length,lastX+shortW-19,countY,15,aqua,'right');
- const foot=lastY+cardH+26;
- label(OFFLINE?'DEVICE SCORES':'CONNECTED',left,foot,small?10:12,zinc);
- const seconds=Math.max(0,Math.ceil((Date.parse(plusDays(a.day,1)+'T00:00:00+05:30')-Date.now())/1000));
- label('NEXT FLIGHT  '+[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(pad).join(':'),right,foot,small?10:12,zinc,'right');
+ const lx=lastX+19;
+ const trackW=shortW-38,trackY=lastY+cardH-47;
+ rect(lx,trackY,trackW,3,1.5,'#373737');
+ if(rank.fraction)rect(lx,trackY,trackW*rank.fraction,3,1.5,aqua);
+ const stats=[['Tries today',board.tries??0],['Best today',board.best??'—'],['All-time best',board.record??'—'],[OFFLINE?'Device rank':'Global rank',rankText(OFFLINE?board.dailyRank:board.globalRank)]];
+ stats.forEach(([k,v],i)=>{
+  const row=(cardH-102)/stats.length,y=lastY+45+(i+.5)*row;
+  txt(k,lx,y,14,'#c6d5e4',500);
+  label(v,lastX+shortW-19,y,16,i===2?gold:ice,'right')
+ });
+ const countY=lastY+cardH-24;
+ txt(rank.name,lx,countY,14,'#c1d4e4',550,'left',false,trackW*.49);
+ label(xp+(rank.next?' / '+rank.next:'')+' XP',lastX+shortW-19,countY,12,aqua,'right',trackW*.5);
  return hits
 }
 
+// Render on demand so an idle dashboard does not run a second flight loop.
+let preview=null;
+function drawPreview(w,h){
+ const {right,top,previewWidth,previewHeight}=deckLayout(w,h);
+ const canvas=$('#preview');
+ if(!preview){
+  const a=state.a,s=initial(a);
+  Object.assign(s,{x:0,z:-850,h:pathHeight(-850),yaw:0,bank:0});
+  preview={scene:makeScene(a),s,angle:.19,drag:null,external:false};
+ }
+ const m=preview;
+ function paint(){
+  m.scene($('#preview'),m.s,m.external?0:2,false,.97,m.angle)
+ }
+ const key=[w,h,m.external,devicePixelRatio,skyTexture.complete,districtTexture.complete].join('/');
+ if(key!==m.key){
+  Object.assign(canvas.style,{left:(right-previewWidth)+'px',top:top+'px',width:previewWidth+'px',height:previewHeight+'px'});
+  paint();m.key=key
+ }
+ if(m.scene.accelerated()){
+  canvas.style.cursor=m.external?'grab':'default';
+  canvas.onpointerdown=e=>{
+   if(!m.external)return;
+   canvas.setPointerCapture(e.pointerId);
+   m.drag={x:e.clientX,id:e.pointerId,angle:m.angle}
+  };
+  canvas.onpointermove=e=>{
+   if(e.pointerId!==m.drag?.id)return;
+   m.angle=bound(m.drag.angle+(m.drag.x-e.clientX)*3.4/previewWidth,-1.69,1.19);
+   if(!m.frame)m.frame=requestAnimationFrame(()=>{m.frame=0;paint()})
+  };
+  canvas.onpointerup=canvas.onlostpointercapture=canvas.onpointercancel=()=>m.drag=null;
+ }
+ return m.scene.accelerated()
+}
 function redrawDeck(){
  if(state.view!=='home')return;
  const canvas=$('#deck');
  if(!canvas)return;
- const height=deckHeight(canvas.clientWidth,window.innerHeight);
+ const height=deckHeight(document.documentElement.clientWidth,window.innerHeight);
  canvas.style.height=height+'px';
  const [c,w,h]=canvasSize(canvas);
- const buttons=drawDeck(c,w,h,state.a,state.board,load('log',[]),pref,state.ready,deckPhoto);
+ const buttons=drawDeck(c,w,h,state.a,state.board,load('log',[]),{...pref,xp:pilotXP()},state.ready,drawPreview(w,h),preview.external);
  hitRegions($('#menuHits'),buttons);
+ renderCareer(deckLayout(w,h).width);
  const a=state.a;
- canvas.setAttribute('aria-label',a.city+' · '+a.name+' · Runway '+a.runway+' · '+a.light+' · Wind '+deg(a.wind)+' at '+a.speed+' kt. Approach at 138 kt. Flare at 12 ft. Best score '+(state.board.best??'none')+'.')
+ canvas.setAttribute('aria-label',a.city+' · '+a.name+' · '+approachLevel(a)+' · Twin-engine jet · Runway '+a.runway+' · '+a.light+' · Wind '+deg(a.wind)+' at '+a.speed+' kt. Approach at 138 kt. Flare at 12 ft. Best score '+(state.board.best??'none')+'.')
 }
 function home(){
+ state.practice=null;
  stopInspection();renderer?.release();renderer=null;
  state.view='home';state.modal='';if(panel.open)panel.close();
- root.innerHTML='<main class="deck" aria-label="Glidepath 3D v'+VERSION+' flight deck"><canvas id="deck" role="img"></canvas><nav id="menuHits" class="hits" aria-label="Flight deck controls"></nav></main>';
+ root.innerHTML='<main class="deck" aria-label="Glidepath 3D v'+VERSION+' flight deck"><canvas id="preview" aria-hidden="true"></canvas><canvas id="deck" role="img"></canvas><nav id="menuHits" class="hits" aria-label="Flight deck controls"></nav><section id="career" aria-label="Pilot progress"></section><footer id="deckFooter"></footer></main>';
  redrawDeck()
+ if(typeof ResizeObserver!=='undefined'){
+  preview.observer=new ResizeObserver(redrawDeck);
+  preview.observer.observe($('#deck'))
+ }
 }
 function countdown(){
  if(state.view!=='home'||document.hidden||state.modal)return;
@@ -236,6 +366,8 @@ function countdown(){
 }
 let inspection=null;
 function stopInspection(){
+ stopRoute();
+ if(preview){preview.observer?.disconnect();cancelAnimationFrame(preview.frame);preview.scene.release();preview=null}
  if(!inspection)return;
  cancelAnimationFrame(inspection.frame);inspection.scene.release();inspection=null
 }

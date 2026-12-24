@@ -2,83 +2,82 @@
 // vertical deviations are displayed separately on the primary flight display.
 function approachRange(s,a,range){
  const focus=s.touch?target(a):0;
- return range===0?bound((focus-s.z)*1.25,450,3600):range===1?900:3600
+ return range===0?bound((focus-s.z)*1.25,450,Math.max(3600,(a.distance||0)*1.25)):range===1?900:3600
 }
 function lateral(n,dead=.05){return Math.abs(n)<dead?'CTR':Math.abs(n).toFixed(1)+' m'+(n<0?' L':' R')}
 function paintGPS(c,w,h,a,s,trail,range,online){
  const {rect,label,ramp}=brush(c);
- const tight=w<270||h<154,f=tight?10:12,origin=w*.5,tail=h*.755;
- const metres=approachRange(s,a,range),scale=(tail-13)/metres;
- const pt=(x,z)=>[origin+(x-s.x)*scale,tail-(z-s.z)*scale];
- const [cx,cy]=pt(0,0),[tx,ty]=pt(0,target(a));
- rect(0,0,w,h,0,ramp(0,0,w,h,'#102535','#081622','#091e29'));
- c.save();rect(0,0,w,h,0,null);c.clip();
- const space=(scale<.065?1000:scale<.21?500:200)*scale;
- for(let u=cx%space;u<w;u+=space)line(c,u,0,u,h,'#88bfd320');
- for(let v=cy%space;v<h;v+=space)line(c,0,v,w,v,'#88bfd320');
- if(online)baseTiles(c,a,w,h,scale,-a.heading*RAD,pt(0,a.length/2),false);
- const minor=metres>2000?1000:metres>800?500:200;
- for(let k=1;k<=5;k++){
-  const r=minor*k*scale;
-  c.strokeStyle='#7894aa60';c.lineWidth=.9;c.beginPath();c.arc(origin,tail,r,0,2*Math.PI);c.stroke();
-  if(!tight&&tail-r>28&&origin+r*.7<w-20)label(k*minor+' m',origin+r*.7,tail-.71*r-6,9,'#a0bdcc')
+ const compact=w<245||h<148,fs=compact?10:12;
+ const cx=w*.5,cy=(h-20)*.78+9,rad=Math.max(29,cy-26);
+ const hdg=a.heading+s.yaw,yaw=s.yaw*RAD,drift=Math.atan2(s.dx,s.gs)-yaw;
+ const metres=approachRange(s,a,range),scale=rad/metres;
+ // Rotate runway-frame coordinates into aircraft heading, including the tile layer.
+ const pt=(x,z)=>[cx+((x-s.x)*Math.cos(yaw)-(z-s.z)*Math.sin(yaw))*scale,
+  cy-((z-s.z)*Math.cos(yaw)+(x-s.x)*Math.sin(yaw))*scale];
+ const segment=(x,z,X,Z,col,size)=>line(c,...pt(x,z),...pt(X,Z),col,size);
+ const polar=(ang,r)=>[cx+Math.sin(ang)*r,cy-Math.cos(ang)*r];
+ rect(0,0,w,h,0,ramp(0,0,0,h,'#030303','#030303'));
+ c.save();rect(0,19,w,h-38,0,null);c.clip();
+ if(online)baseTiles(c,a,w,h,scale,-hdg*RAD,pt(0,a.length/2),false);
+ for(const f of [.5,1]){
+  c.beginPath();c.arc(cx,cy,rad*f,-Math.PI,0);c.strokeStyle=f===1?'#97afbe':'#4e4e4e';c.lineWidth=1;c.stroke()
  }
- const rad=tail-20;
- for(let d=-65;d<=65;d+=5){
-  const ang=d*RAD,r=rad+(d%15?4:8);
-  line(c,origin+Math.sin(ang)*rad,tail-Math.cos(ang)*rad,origin+Math.sin(ang)*r,tail-Math.cos(ang)*r,'#8da9be',1);
-  if(!tight&&d%30===0&&d!==0)label(deg(a.heading+d),origin+Math.sin(ang)*(r+12),tail-Math.cos(ang)*(r+12),10,zinc,'center')
+ const width=Math.max(7,a.width*scale);
+ segment(0,-5400,0,0,'#d675ee66',5);segment(0,-5400,0,0,violet,1.5);
+ segment(0,0,0,a.length,'#c3d4e5',width+2);segment(0,0,0,a.length,'#383838',width);
+ segment(0,125,0,405,'#319985',width);
+ c.setLineDash([4,5]);segment(0,0,0,a.length,ice,1);c.setLineDash([]);
+ const [rx,ry]=pt(0,0),[tx,ty]=pt(0,target(a));
+ if(ry>24&&ry<h-23&&!compact){
+  const lx=Math.min(w-46,rx+width/2+8),ly=Math.max(ry,45);
+  rect(lx-3,ly-7,46,14,2,'#121212');
+  label('RW'+a.runway,lx,ly,10,ice)
  }
- const bw=Math.max(9,scale*a.width);
- rect(cx-bw/2,cy-a.length*scale,bw,a.length*scale,1,'#586575','#e8eff5',1.4);
- c.setLineDash([4,4]);line(c,cx,cy,cx,cy-a.length*scale,ice,1.1);c.setLineDash([]);
- line(c,cx-bw/2,cy,cx+bw/2,cy,ice,3);
- if(cy<h-15&&cy>9&&Math.abs(cy-tail)>13)label('RW'+a.runway,cx+13,Math.max(27,cy),11,ice);
- line(c,tx-24,ty,tx+24,ty,coral,3);
- if(ty>15&&ty<h-7)label('STOP',tx+29,ty,10,gold);
- if(cy<h){line(c,cx,cy,cx,h,'#eb6cd42b',8);line(c,cx,cy,cx,h,violet,2)}
+ line(c,tx-17,ty,tx+17,ty,coral,3);
+ if(ty>24&&ty<h-24)label('STOP',tx+21,ty,fs,gold);
  for(const [i,z] of GATES.entries()){
-  const [x,y]=pt(0,z);if(y<18||y>h-3||Math.abs(y-tail)<11)continue;
-  const done=s.gates[i],color=done?(done.ok?aqua:coral):aqua;
-  polygon(c,[[x,y-5],[x+5,y],[x,y+5],[x-5,y]],'#092030',color,1.5);
-  if(!tight||i===s.gates.length)label('G'+(i+1),x-10,y,f,color,'right')
+  const [x,y]=pt(0,z);
+  if(y<26||y>cy-9)continue;
+  polygon(c,[[x,y-4],[x+4,y],[x,y+4],[x-4,y]],'#111111',aqua,1.6);
+  if(!compact||i===s.gates.length)label('G'+(i+1),x-9,y,fs,aqua,'right')
  }
  if(trail.length){
-  c.strokeStyle='#ffbd72';c.lineWidth=2;c.beginPath();
-  for(const pos of trail)c.lineTo(...pt(...pos));
-  c.lineTo(origin,tail);c.stroke();
+  c.beginPath();for(const pos of trail)c.lineTo(...pt(...pos));
+  c.lineTo(cx,cy);c.strokeStyle=gold;c.lineWidth=1.6;c.stroke()
  }
- const angle=Math.atan2(s.dx,Math.max(.01,s.gs)),len=tail*.52;
+ for(let d=Math.ceil((hdg-90)/5)*5;d<=hdg+90;d+=5){
+  const ang=(d-hdg)*RAD;
+  line(c,...polar(ang,rad),...polar(ang,rad-(d%10?4:8)),ice,1);
+  const [x,y]=polar(ang,rad-17);
+  if(d%30===0&&Math.abs(x-cx)>32&&x>11&&x<w-11&&!(x>rx&&x<rx+60&&Math.abs(y-Math.max(45,ry))<14)){
+   const n=(d+360)%360;
+   label(({0:'N',90:'E',180:'S',270:'W'})[n]||pad(n/10),x,y,fs,ice,'center')
+  }
+ }
+ const [bx,by]=polar(-yaw,rad);
+ polygon(c,[[bx-5,by-5],[bx+5,by-5],[bx,by+3]],violet);
  if(s.gs>1){
-  const endX=origin+Math.sin(angle)*len,endY=tail-Math.cos(angle)*len;
-  c.setLineDash([4,4]);line(c,origin,tail,endX,endY,'#fff',1.6);c.setLineDash([]);
-  dot(c,endX,endY,2.6,ice)
+  c.setLineDash([4,4]);line(c,cx,cy,...polar(drift,rad*.79),aqua,2);c.setLineDash([]);
+  dot(c,...polar(drift,rad*.79),3,aqua)
  }
- jetGlyph(c,origin,tail,tight?22:30,s.yaw*RAD,ice);
- c.restore();
- rect(origin-23,1,46,18,3,'#142d3e','#51778a');
- label(deg(a.heading),origin,10,f,aqua,'center');
- label('GPS',9,12,f,aqua);
- label((range||w<200?'':'A ')+Math.round(metres)+' m',w-8,12,f,ice,'right',w*.29);
- line(c,w-10,20,w-10-Math.min(52,w*.24),20,'#81a6bc');
- const nx=18,ny=36;
- c.save();c.translate(nx,ny);c.rotate(-a.heading*RAD);
- polygon(c,[[0,-9],[5,7],[0,4],[-5,7]],'#bdd6e2');c.restore();
- label('N',nx,ny+15,9,ice,'center');
- const f2=bound(w/17,9,14);
- rect(0,h-19,w,19,0,'#04101bd9');
- label((w<209?'':'XTK ')+lateral(s.x,.25),7,h-9,f2,Math.abs(s.x)<3?aqua:ice,'left',w*.45);
- label((w<285?'':'DRIFT ')+Math.abs(s.dx).toFixed(1)+' m/s '+(Math.abs(s.dx)<.05?'–':s.dx<0?'L':'R'),w-7,h-9,f2,gold,'right',w*.47)
+ jetGlyph(c,cx,cy,compact?19:26,0,ice);c.restore();
+ rect(0,0,w,19,0,'#0d0d0d');
+ label('TRK '+deg(a.heading+Math.atan2(s.dx,s.gs)/RAD),5,10,fs,aqua,'left',w*.3);
+ label((compact?'':'HDG ')+deg(hdg),cx,10,fs,ice,'center',w*.34);
+ label((range?'':'A ')+Math.round(metres)+' m',w-5,10,fs,ice,'right',w*.28);
+ rect(0,h-19,w,19,0,'#0b0b0b');
+ label((compact?'':'XTK ')+lateral(s.x,.25),6,h-9,fs,Math.abs(s.x)<3?aqua:ice,'left',w*.44);
+ label((w<285?'':'DRIFT ')+Math.abs(s.dx).toFixed(1)+' m/s '+(Math.abs(s.dx)<.05?'–':s.dx<0?'L':'R'),w-6,h-9,fs,gold,'right',w*.5)
 }
 function paintPFD(c,w,h,a,s){
  const {rect,label,ramp}=brush(c),cx=w*.5,cy=h*.46;
  const narrow=w<280||h<155,sz=narrow?10:12,tape=Math.min(74,w*.222);
  const field=h-27,slope=(s.h-pathHeight(s.z))*3.28084;
  const pitch=s.touch?0:2.2+s.stick*5,ppu=Math.max(1.35,h*.018);
- c.save();rect(0,0,w,field,0,'#172739');c.clip();
+ c.save();rect(0,0,w,field,0,'#1e1e1e');c.clip();
  c.save();c.translate(cx,cy);c.rotate(-s.bank*RAD);c.translate(0,pitch*ppu);
- rect(-w,-2*h,2*w,2*h,0,ramp(0,-field*.7,0,0,'#0c427a','#247cb5','#57add5'));
- rect(-w,0,2*w,2*h,0,ramp(0,0,0,field*.58,'#926039','#673f25','#452916'));
+ rect(-w,-2*h,2*w,2*h,0,ramp(0,-field*.7,0,0,'#12548c','#2579b2','#5cb3dc'));
+ rect(-w,0,2*w,2*h,0,ramp(0,0,0,field*.58,'#986438','#7a4d28','#432918'));
  line(c,-w,0,w,0,'#ffffff',1.8);
  for(let d=-20;d<=20;d+=5){
   if(!d||Math.abs(d*ppu)>field*.364)continue;
@@ -94,14 +93,14 @@ function paintPFD(c,w,h,a,s){
  c.save();c.translate(cx,cy);c.rotate(-s.bank*RAD);polygon(c,[[0,-r+5],[-5,-r+12],[5,-r+12]],gold);c.restore();
  for(const side of [-1,1]){
   const u=cx+side*w*.047,v=cx+side*w*.165;
-  for(const [col,l] of [['#14181ea8',6],['#ffda51',3]]){
+  for(const [col,l] of [['#131313a8',6],['#ffda51',3]]){
    line(c,v,cy,u,cy,col,l);line(c,u,cy,u,cy+7,col,l)
   }
  }
  dot(c,cx,cy,3.3,gold);
  for(const [right,value,inc,unit] of [[false,s.v,10,'IAS KT'],[true,s.h*3.28084,50,'AGL FT']]){
   const x=right?w-tape:0,X=right?x+10:tape-10;
-  rect(x,0,tape,field,0,'#041525cb');
+  rect(x,0,tape,field,0,'#101010cb');
   const step=Math.max(18,h*.144);
   for(let i=-5;i<=5;i++){
    const v=(Math.floor(value/inc)+i)*inc,y=cy-(v-value)*step/inc;
@@ -110,9 +109,9 @@ function paintPFD(c,w,h,a,s){
    if(Math.abs(cy-y)>19)label(v,x+tape/2,y,sz,'#c4d7e1','center',tape-13)
   }
   if(!right&&!s.touch)line(c,tape-2,cy+(value-145)*step/inc,tape-2,cy+(value-135)*step/inc,aqua,4);
-  rect(x,0,tape,18,0,'#102332');
-  label(unit,x+tape/2,10,sz-1,zinc,'center',tape-3);
-  rect(x+1,cy-14,tape-2,28,3,'#030a12','#98c0d1');
+  rect(x,0,tape,18,0,'#1a1a1a');
+  label(!right&&s.touch?'GS KT':unit,x+tape/2,10,sz-1,zinc,'center',tape-3);
+  rect(x+1,cy-14,tape-2,28,3,'#080808','#98c0d1');
   label(Math.round(value),x+tape/2,cy+1,Math.min(21,tape*.373),aqua,'center',tape-4)
  }
  const gx=w-tape-9,gy=field-9,spread=(w-2*tape)*.19;
@@ -123,9 +122,9 @@ function paintPFD(c,w,h,a,s){
  const diamond=(x,y)=>polygon(c,[[x,y-6],[x+5,y],[x,y+6],[x-5,y]],violet,'#58134b');
  diamond(cx-bound(s.x/30,-1,1)*2*spread,gy);
  if(!s.touch)diamond(gx,cy+bound(slope/40,-1,1)*h*.232);
- rect(cx-27,0,54,19,3,'#061624e6');label(deg(a.heading+s.yaw),cx,10,sz+1,ice,'center');
+ rect(cx-27,0,54,19,3,'#101010e6');label(deg(a.heading+s.yaw),cx,10,sz+1,ice,'center');
  c.restore();
- rect(0,field,w,h-field,0,'#06121c');
+ rect(0,field,w,h-field,0,'#0d0d0d');
  const remain=target(a)-s.z-s.gs*s.gs/7.38+s.gs/60;
  const status=s.touch?Math.abs(Math.round(remain))+' m '+(remain>0?'short':'long'):Math.abs(slope)<5?'ON PATH':Math.round(Math.abs(slope))+' ft '+(slope>0?'high':'low');
  label(s.touch?'STOP':Math.round(s.vs*19.685)*10+' fpm',8,h-13,sz+1,ice,'left',w*.44);
@@ -144,20 +143,20 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
  const {rect,ramp,txt,label}=brush(c),buttons=[];
  const layout=consoleLayout(w,h);
  const edge=w>=1080?10:6;
- rect(0,0,w,h,0,ramp(0,0,0,h,'#344151','#192430','#1a242e','#0c131b'));
- rect(0,0,w,5,0,ramp(0,0,0,5,'#617080','#11171e'));
+ rect(0,0,w,h,0,ramp(0,0,0,h,'#282828','#151515','#0f0f0f','#080808'));
+ rect(0,0,w,5,0,ramp(0,0,0,5,'#575757','#121212'));
  for(const [i,[x,y,W,H]] of layout.entries()){
   const rim=H>148?edge:5;
-  rect(x,y+2,W,H,12,'#070d15','#070b10',2);
-  rect(x,y,W,H-1,12,ramp(x,y,x,y+H,'#4c5964','#25303c','#1a232e'),'#63737f');
+  rect(x,y+2,W,H,12,'#0a0a0a','#080808',2);
+  rect(x,y,W,H-1,12,ramp(x,y,x,y+H,'#353535','#1c1c1c','#121212'),'#585858');
   if(H>153&&W>290){
    for(const u of [x+7,x+W-7])for(const v of [y+8,y+H-9]){
-    dot(c,u,v,3.1,'#111a25');dot(c,u,v-.7,2.5,'#6f7d88');line(c,u-1.5,v-2,u+1.5,v+1,'#222d39',1.25)
+    dot(c,u,v,3.1,'#141414');dot(c,u,v-.7,2.5,'#606060');line(c,u-1.5,v-2,u+1.5,v+1,'#232323',1.25)
    }
   }
   const r=x+rim,b=y+rim,sw=W-2*rim,sh=H-2*rim;
   if(i!==2){
-   rect(r-2,b-2,sw+4,sh+4,8,'#03090f','#111921',2);
+   rect(r-2,b-2,sw+4,sh+4,8,'#070707','#131313',2);
    c.save();rect(r,b,sw,sh,6,null);c.clip();c.translate(r,b);
    if(i===0)paintGPS(c,sw,sh,a,s,trail,range,online);
    else paintPFD(c,sw,sh,a,s);
@@ -178,9 +177,9 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
   const steer=sw*.47,powX=r+steer+gap*1.7,powW=sw-(powX-r);
   const key=(id,help,face,x,y,ww,hh,emph=false)=>{
    const active=!!(mask&id),dip=active?2:0;
-   rect(x,y+2,ww,hh-1,6,'#070c12','#0a0f14',2);
-   rect(x,y+dip,ww,hh-3,6,active?coral:emph?ramp(0,y,0,y+hh,'#9c4d34','#6c3527'):ramp(0,y,0,y+hh,'#455364','#2f3946','#212b37'),active?'#ffb799':emph?'#d08060':'#6b7988');
-   const tint=active?'#0b1521':ice;
+   rect(x,y+2,ww,hh-1,6,'#090909','#0b0b0b',2);
+   rect(x,y+dip,ww,hh-3,6,active?coral:emph?ramp(0,y,0,y+hh,'#9c4d34','#6c3527'):ramp(0,y,0,y+hh,'#414141','#2d2d2d','#222222'),active?'#ffb799':emph?'#d08060':'#5e5e5e');
+   const tint=active?'#101010':ice;
    if(id<16){
     const caption=hh>55&&ww>46;
     c.save();c.translate(x+ww/2,y+hh/2+dip-(caption?9:1));c.rotate(({1:-1,2:1,4:0,8:2})[id]*Math.PI/2);
@@ -202,20 +201,107 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
    label((s.touch?0:2.2+5*s.stick).toFixed(1)+'°',r+steer-col*.48,Y+rowH*.66,13,ice,'center',col-4)
   }
   const railH=Math.min(48,D*.30),ky=Y+railH+gap,kh=(D-railH-2*gap)/2,low=ky+kh+gap;
-  rect(powX,Y,powW,railH,5,'#0c141e','#64727f');
+  rect(powX,Y,powW,railH,5,'#101010','#585858');
   const barX=powX+7,barW=powW-14;
   if(!upper)label('PWR '+Math.round(s.thrust)+'%',powX+powW*.5,Y+railH*.31,Math.min(11,railH*.4),aqua,'center',powW-6);
   const lineY=Y+railH*(upper?.5:.77);
   for(let j=0;j<=20;j++){
    const X=barX+j*barW/20;
-   line(c,X,lineY-(upper?(j%5?4:8):2),X,lineY+(upper?7:2),j*5<=s.thrust?aqua:'#435363',Math.min(4,barW/30))
+   line(c,X,lineY-(upper?(j%5?4:8):2),X,lineY+(upper?7:2),j*5<=s.thrust?aqua:'#404040',Math.min(4,barW/30))
   }
   const tx=barX+barW*s.thrust/100;
-  rect(tx-4,lineY-(upper?13:4),8,upper?26:8,2,'#f3f6f9','#05101b');
+  rect(tx-4,lineY-(upper?13:4),8,upper?26:8,2,'#f3f6f9','#0c0c0c');
   buttons.push(['thrust','Drag to adjust thrust',powX,Y,powW,railH]);
   key(32,'Decrease thrust (S)',small?'−':'S  −',powX,ky,(powW-gap)/2,kh);
   key(16,'Increase thrust (W)',small?'+':'W  +',powX+(powW+gap)/2,ky,(powW-gap)/2,kh);
   key(64,'Wheel brake (Space)',small?'BRAKE':s.braking?'BRAKING':'BRAKE  ·  SPACE',powX,low,powW,kh,true);
  }
  return buttons
+}
+
+// Independent heading scale, runway bug and ground-track diamond on the glareshield.
+function paintGlass(s,a,mode){
+ const glass=$('#glass'),[c,w,h]=canvasSize(glass);
+ c.clearRect(0,0,w,h);
+ if(a.rain){
+  const rng=seedRand(1347),time=s.t/HZ;
+  c.save();
+  if(mode===2&&renderer.accelerated()){
+   c.beginPath();c.moveTo(w*.14,h*.1);c.lineTo(w*.86,h*.1);
+   c.lineTo(w*.94,h*.86);c.lineTo(w*.06,h*.86);c.closePath();c.clip()
+  }
+  c.beginPath();
+  for(let i=0;i<Math.min(1200,w*h/960);i++){
+   const speed=270+rng()*520,x=((rng()+time*(s.wind*5+15)/w)%1+1)%1*w;
+   const y=(rng()+time*speed/h)%1*h;
+   c.moveTo(x,y);c.lineTo(x+s.wind*.14,y+speed*.022)
+  }
+  c.strokeStyle='#cfebff55';c.lineWidth=.85;c.stroke();c.restore()
+ }
+ if($('.flight').classList.contains('cleanView'))return;
+ const {rect,label,ramp}=brush(c),hdg=a.heading+s.yaw;
+ const wind=windAt(a,s.t,s.h),track=Math.atan2(s.dx,s.gs)/RAD;
+ const compact=w<650,short=h<310,fs=compact||short?10:12;
+ const y=h-(short?39:compact?53:64),bw=compact?92:short?125:161;
+ const side=compact?5:14,mid=w/2,r=w-side-bw,height=h-y-5;
+ if(mode===2){
+  c.beginPath();c.moveTo(0,y-16);c.lineTo(w*.23,y-5);c.lineTo(w*.77,y-5);c.lineTo(w,y-16);c.lineTo(w,h);c.lineTo(0,h);c.closePath();
+  c.fillStyle=ramp(0,y-12,0,h,'#414141','#1e1e1e','#0d0d0d','#171717');c.fill();
+  c.strokeStyle='#6a6a6a';c.lineWidth=1;c.stroke()
+ }
+ for(const x of [side,r])rect(x,y,bw,height,6,'#0c0c0cf5','#444444');
+ const row=y+height*.29,second=y+height*.73;
+ windDial(c,side+(compact?17:23),y+height/2,wind.from-hdg);
+ const textX=side+(compact?35:45);
+ label(deg(wind.from)+' '+Math.round(wind.speed)+(compact?'':' KT'),textX,row,fs,ice,'left',side+bw-textX-3);
+ const cross=Math.round(Math.abs(s.wind)/.51444);
+ label((compact?'X ':'XWIND ')+cross+(cross?(s.wind>0?' →':' ←'):''),textX,second,fs,aqua,'left',side+bw-textX-3);
+ const sink=Math.round(-s.vs*196.85);
+ const danger=!s.touch&&s.h<4&&sink>535;
+ label(s.touch?'TD '+s.touch.sink+' FPM':Math.round(s.h*3.28084)+' FT AGL',r+bw/2,row,fs+1,ice,'center',bw-7);
+ label(s.touch?Math.round(target(a)-s.z)+' M TO STOP':(sink>=0?'↓ ':'↑ ')+Math.abs(sink)+' FPM',r+bw/2,second,fs,danger?coral:s.touch?gold:aqua,'center',bw-7);
+ const half=Math.min(246,r-mid-6),k=half/33;
+ const space=mid-half-side-bw;
+ if(space>128&&!short){
+  const left=side+bw+12,right=mid+half+12,span=space-24;
+  const component=Math.round(s.head/.51444);
+  label(component<0?'TAILWIND':'HEADWIND',left+span/2,row,11,zinc,'center');
+  label(Math.abs(component)+' KT',left+span/2,second,14,component<0?gold:ice,'center');
+  const error=s.h-pathHeight(s.z);
+  if(!s.touch&&s.z<0){
+   label('GLIDE  3.0°',right+span/2,row,11,zinc,'center');
+   for(let i=0;i<4;i++){
+    const x=right+span/2+(i-1.5)*18;
+    const color=error>(i-1.5)*3.5?'#ffffff':'#ff4a37';
+    dot(c,x,second,8,color+'25');dot(c,x,second,4,color)
+   }
+  }else{
+   label(s.touch?'ROLLOUT':'TOUCHDOWN',right+span/2,row,11,gold,'center');
+   line(c,right,second,right+span,second,'#5c5c5c',4);
+   const mark=right+span*target(a)/a.length;
+   line(c,mark,second-6,mark,second+6,coral,3);
+   dot(c,right+span*bound(s.z/a.length,0,1),second,4,ice)
+  }
+ }
+
+ c.save();rect(mid-half,y,half*2,height,6,'#0b0b0bef','#444444');c.clip();
+ const base=y+height*.51;
+ for(let d=Math.floor(hdg-35);d<=hdg+35;d++){
+  if(d%5)continue;
+  const x=mid+(d-hdg)*k,n=(d+360)%360;
+  line(c,x,base,x,base-(d%10?4:8),'#bcd2da',1.4);
+  if(!(d%(compact?20:10))&&Math.abs(x-mid)>37&&Math.abs(x-mid)<half-14&&!short)label(({0:'N',90:'E',180:'S',270:'W'})[n]||pad(n/10),x,y+10,fs,ice,'center')
+ }
+ const bug=mid-s.yaw*k,diamond=mid+(track-s.yaw)*k;
+ polygon(c,[[bug-6,base+6],[bug,base],[bug+6,base+6]],violet);
+ polygon(c,[[diamond,base-6],[diamond+4,base-2],[diamond,base+2],[diamond-4,base-2]],aqua);
+ rect(mid-21,y,42,base-y-5,2,'#181818');
+ label(deg(hdg),mid,y+height*.19,fs+1,ice,'center');
+ if(compact||short)label('TRK '+deg(a.heading+track),mid,h-12,10,aqua,'center',half*2-4);
+ else{
+  label('CRS '+deg(a.heading),mid-half+12,h-17,fs,violet);
+  label('TRK '+deg(a.heading+track),mid+half-12,h-17,fs,aqua,'right');
+  if(half>150)label(Math.round(s.gs/.51444)+' KT GS',mid,h-17,fs,ice,'center')
+ }
+ c.restore()
 }
