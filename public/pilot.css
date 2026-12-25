@@ -1,0 +1,183 @@
+/* Shared navigation and pilot records */
+dialog.pilotPanel{width:848px;max-height:94dvh;--line:#ffffff1c;--steel:#a9b3c1;--inset:clamp(14px,2vw,26px);background:#090a0c;border:1px solid #37393e;border-radius:18px;scrollbar-gutter:stable}
+.pilotPanel::backdrop{background:#010205bd;backdrop-filter:blur(9px)}
+.pilotPanel .modalHead{background:#0e1013fa;border-top:0;border-color:var(--line);padding:0 var(--inset);gap:8px}
+.pilotPanel .body{padding:18px var(--inset) 22px}
+.pilotPanel nav,.pilotActions,.standingsHead,.pilotCell,.levelGauge>div:first-child,.pilotLinks button,.pilotLevel,.assignment h3,.awardCard small{display:flex;align-items:center}
+.pilotPanel nav{gap:clamp(14px,2.4vw,34px)}
+.pilotPanel nav button{height:62px;font-size:14px;gap:7px;color:#bec2cb;border-bottom:2px solid transparent}
+.pilotPanel nav button:hover,.pilotPanel nav [aria-current]{color:var(--orange)}
+.pilotPanel nav [aria-current]{border-color:var(--orange)}
+.pilotPanel nav :focus-visible{outline-offset:-4px;border-radius:6px}
+.pilotPanel .modalHead .round{flex-shrink:0;background:#ffffff08;border:1px solid var(--line);width:35px;height:35px}
+.pilotHero{position:relative;isolation:isolate;background:radial-gradient(ellipse at 76% 76%,#46211399,transparent 64%),linear-gradient(105deg,#14161a,#181413);padding:19px 24px;overflow:hidden;border:1px solid #ffffff24;border-radius:14px;min-height:142px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.flightMapArt{position:absolute;width:54%;height:auto;right:-1%;top:50%;transform:translateY(-50%);z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 27%);pointer-events:none}
+.pilotHero>small,.assignment small,.rankTable th,.pilotStats span,.pilotCell small,.awardCard small,.rankSteps small,.assignment em{font:550 11px Mono,monospace;letter-spacing:.055em;text-transform:uppercase;color:var(--steel)}
+.pilotHero>small{color:#ff996c;letter-spacing:.13em;overflow-wrap:anywhere}
+.pilotHero>small:before{content:'';display:inline-block;background:currentColor;width:6px;height:6px;border-radius:50%;box-shadow:0 0 10px currentColor;margin:0 8px 2px 0}
+.pilotHero h2{font-size:clamp(28px,3.1vw,40px);font-weight:640;line-height:1.12;letter-spacing:-.045em;margin:8px 0;color:white;max-width:78%;overflow-wrap:anywhere}
+.pilotHero>div{font-size:14px;color:#c3c6ce}
+.pilotHero>button{position:absolute;bottom:15px;right:15px;padding:9px 13px;background:#0c0e11ed;border:1px solid #ffffff42;border-radius:9px;font-size:13px}
+.boardSwitch,.pilotStats,.pilotLinks,.awardGrid,.rankSteps{display:grid;gap:10px;margin:13px 0}
+.boardSwitch{grid-auto-columns:1fr;grid-auto-flow:column;gap:4px;background:#030406;border-radius:11px;padding:4px;border:1px solid var(--line)}
+.boardSwitch button{min-height:37px;border-radius:7px;color:var(--steel);font-size:14px}
+.boardSwitch button:hover{color:white}
+.boardSwitch [aria-pressed=true]{background:#28211e;color:#ff9567;box-shadow:inset 0 0 0 1px #ff956740}
+.pilotStats{grid-auto-columns:1fr;grid-auto-flow:column}
+.pilotStats>div,.pilotLinks button,.awardCard,.assignment,.pilotLevel{border:1px solid var(--line);background:#111317;border-radius:12px}
+.pilotStats>div{padding:15px 17px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:7px 9px;min-width:0}
+.pilotStats svg{color:#ff9367}
+.pilotStats b{font:580 clamp(20px,2vw,25px) Mono,monospace;grid-column:1/-1;letter-spacing:-.05em}
+.pilotStats>div:last-child b{color:var(--teal)}
+.standingsHead,.levelGauge>div:first-child{justify-content:space-between;gap:10px}
+.standingsHead{margin:18px 0 10px}
+.standingsHead strong{font-size:16px;letter-spacing:-.015em}
+.standingsHead span,.standingsHead button{font-size:13px;color:var(--steel);gap:4px}
+.standingsHead button:hover{color:var(--orange)}
+.rankingScroll{max-height:clamp(190px,33dvh,365px);overflow:auto;border-radius:12px;border:1px solid var(--line);scrollbar-width:thin}
+.rankTable{width:100%;border-collapse:collapse;background:#0e1013;table-layout:fixed}
+.rankTable th,.rankTable td{text-align:right;padding:10px 18px}
+.rankTable th{position:sticky;top:0;background:#1b1e23;z-index:1}
+.rankTable :is(th,td):first-child{text-align:center;width:90px}
+.rankTable :is(th,td):nth-child(2){text-align:left}
+.rankTable :is(th,td):nth-child(n+3){width:17%}
+.rankTable td{border-top:1px solid var(--line);font:520 15px Mono,monospace;color:#d7dbe0}
+.rankTable td:last-child{font-weight:650;color:var(--teal);font-size:17px}
+.pilotCell{gap:11px}
+.pilotInitials,.badgeIcon,.assignmentCode{display:grid;place-items:center;flex-shrink:0;background:#22262c;color:#ccd1da;border:1px solid #ffffff14}
+.pilotInitials{width:35px;height:35px;border-radius:50%;font-size:13px}
+.pilotCell strong{font:580 15px Geist,sans-serif;color:white;overflow-wrap:anywhere}
+.pilotCell small{display:block;font-size:10px;margin-top:3px;overflow-wrap:anywhere}
+.pilotCell em,.assignment em{font-style:normal;font-size:11px;color:var(--teal);margin-left:8px}
+.rankTable tr.own{background:#10231f;box-shadow:inset 3px 0 var(--teal)}
+.rankTable tbody tr:hover{background:#192025}
+.rankNo{color:#bec3cb;font-size:14px;display:inline-block;min-width:40px;padding:5px 0;border-radius:7px}
+.place1{color:#ffd285;background:#ffc5591c}.place2{color:#d9e6ef;background:#bccee31f}.place3{color:#f99b72;background:#ff7b4821}
+.clearBoard{display:grid;justify-items:center;text-align:center;gap:7px;padding:20px;border:1px dashed #454850;border-radius:12px}
+.clearBoard svg{color:var(--orange)}
+.clearBoard span,.pilotPanel .pilotHint,.pilotPanel .assignments>p{font-size:13px;color:var(--steel);line-height:1.5}
+.pilotHint{margin-top:12px}
+.pilotActions{justify-content:space-between;gap:12px;margin-top:16px}
+.pilotActions button{flex:1;min-height:44px;font-size:14px;border-radius:9px}
+.pilotLevel{gap:26px;padding:16px 20px;margin:13px 0}
+.levelGauge{flex:1}
+.levelGauge strong{color:white;font-size:16px}
+.levelGauge b{color:var(--teal);font:550 13px Mono,monospace}
+.levelGauge small{color:var(--steel);font-size:12px}
+.xpLine{border-radius:8px;overflow:hidden;background:#ffffff1a;margin:9px 0 5px}
+.xpLine i{display:block;height:5px;background:linear-gradient(90deg,#419885,var(--teal));border-radius:8px;transform-origin:left}
+.pilotLevel button{border-left:1px solid var(--line);padding:5px 0 5px 24px;font-size:13px;color:#bbbfc8;text-align:left}
+.pilotLevel button b{display:block;font:560 19px Mono,monospace;margin-top:2px;color:white}
+.pilotLevel button svg:first-child,.pilotLinks svg{color:var(--orange)}
+.pilotLinks,.awardGrid{grid-template-columns:1fr 1fr}
+.pilotLinks button{padding:15px;font-size:14px;gap:8px}
+.pilotLinks button span{margin-left:auto;font-size:13px;color:var(--steel)}
+.pilotLinks button:hover,.pilotLevel button:hover{color:var(--orange)}
+.pilotPanel .pilotEdit{max-width:530px;margin:0 auto;padding:10px 0}
+.pilotPanel .pilotEdit label,.assignments label{margin-top:16px}
+.pilotHero:has(.levelGauge)>div{width:min(44%,340px)}
+.assignments>p{margin:10px 0}
+.assignment{display:flex;align-items:center;gap:16px;padding:16px;margin-top:10px}
+.assignment>div{flex:1}
+.assignmentCode,.badgeIcon{height:48px;width:48px;border-radius:12px;font:620 14px Mono,monospace}
+.assignment h3{font-size:17px;margin:5px 0;flex-wrap:wrap;gap:4px}
+.assignment em{white-space:nowrap}
+.assignment p,.awardCard p{font-size:13px;color:#bec6d1;line-height:1.45}
+.assignment p.grant{color:#e7d1c5;margin-top:3px}
+.assignment button{min-width:104px;min-height:42px;font-size:14px;padding-inline:12px;border-radius:9px}
+.assignment.available .assignmentCode{color:#ffa174;background:#382319}
+.assignment.locked{background:#0d0f12}.assignment.locked .assignmentCode{color:#a2aaba}
+.assignment.passed .assignmentCode,.awardCard.won .badgeIcon{color:var(--teal);background:#16332e}
+.awardCard{padding:17px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;position:relative}
+.awardCard strong{font-weight:590;display:block;margin-bottom:6px;font-size:15px}
+.awardCard p{min-height:38px}
+.awardCard small{position:absolute;top:18px;right:14px;font-size:10px;gap:5px}
+.awardCard.won{background:linear-gradient(115deg,#122520,#101415);border-color:#275248}
+.awardCard.won small{color:var(--teal)}
+.rankSteps{grid-template-columns:repeat(4,1fr)}
+.rankSteps span{padding:10px 0;border-top:3px solid #33373d;font-size:13px}
+.rankSteps small{display:block;margin-top:5px}
+.rankSteps .reached{color:var(--orange);border-color:currentColor}
+@media(prefers-reduced-motion:no-preference){
+ .pilotPanel .pilotHero,.pilotPanel .assignment,.pilotPanel .awardCard,.pilotPanel .pilotStats{animation:arrival .32s ease-out backwards}
+ .pilotPanel .xpLine i{animation:fillRail .65s ease-out backwards}
+ .beacon{animation:pingPilot 3s ease-in-out infinite}
+}
+@keyframes pingPilot{50%{opacity:.07;transform:scale(1.45);transform-origin:527px 125px}}
+@media(max-width:790px){
+ .pilotPanel nav{gap:16px}.pilotPanel nav button{font-size:13px}
+ .pilotStats>div{padding:12px;gap:6px}
+ .awardCard small{position:static;grid-column:2}.awardCard p{min-height:0}
+ .pilotHero:has(.levelGauge)>div{width:60%}
+ .pilotLinks button{flex-wrap:wrap}
+}
+@media(max-width:640px){
+ dialog.pilotPanel{--inset:12px;scrollbar-gutter:auto}
+ .pilotPanel nav{flex:1;gap:2px;justify-content:space-between}
+ .pilotPanel nav button{flex-direction:column;gap:4px;font-size:clamp(9px,2.6vw,12px);height:56px}
+ .pilotPanel .modalHead{padding:0 9px}
+ .pilotPanel .body{padding-block:12px}
+ .pilotHero{padding:15px;min-height:122px}
+ .pilotHero>div{font-size:12px;max-width:72%}
+ .pilotHero>small{font-size:10px}
+ .flightMapArt{width:79%;right:-26%;opacity:.7}
+ .pilotHero>button{font-size:11px;right:8px;bottom:8px;padding:8px;gap:5px}
+ .pilotPanel[aria-label="Pilot profile"] .pilotHero>div{max-width:56%}
+ .pilotStats{gap:5px}.pilotStats>div{padding:11px 7px;display:flex;flex-direction:column;align-items:start}
+ .pilotStats span{font-size:clamp(9px,2.35vw,11px);letter-spacing:0}
+ .pilotStats b{font-size:clamp(15px,4.3vw,20px);overflow-wrap:anywhere}
+ .pilotStats svg{width:15px;height:15px}
+ .rankTable th,.rankTable td{padding:9px 5px}
+ .rankTable :is(th,td):first-child{width:47px}
+ .rankTable :is(th,td):nth-child(n+3){width:18%}
+ .rankNo,.rankTable td,.rankTable td:last-child,.pilotCell strong{font-size:13px}
+ .pilotCell small,.rankTable th{font-size:9px}
+ .pilotInitials{display:none}
+ .standingsHead strong,.boardSwitch button,.standingsHead button,.standingsHead span{font-size:12px}
+ .pilotActions button{padding:0 7px;gap:6px;font-size:13px}
+ .pilotLevel{gap:12px;padding:12px}
+ .levelGauge strong{font-size:13px}.levelGauge b,.levelGauge small{font-size:11px}
+ .pilotLevel button{padding-left:10px;font-size:11px}.pilotLevel button svg{display:none}
+ .pilotLinks{grid-template-columns:1fr}.pilotLinks button{padding:12px}
+ .pilotHero:has(.levelGauge)>div{width:85%;max-width:85%}
+ .careerSwitch{gap:2px;padding:3px}
+ .careerSwitch button{font-size:clamp(9px,2.65vw,12px)}
+ .assignment{gap:9px;padding:12px}
+ .assignmentCode{display:none}
+ .assignment h3{font-size:15px}.assignment small,.assignment em{font-size:10px}
+ .assignment em{margin:0}
+ .assignment button{font-size:12px;min-width:65px;padding:0 6px;gap:4px}
+ .assignment p,.awardCard p{font-size:12px}
+ .awardGrid{grid-template-columns:1fr}
+ .awardCard{padding:12px}.awardCard small{grid-column:2}
+ .rankSteps span,.rankSteps small{font-size:10px}
+}
+.pilotPanel h2:focus{outline:none}
+.pilotPanel .boardSwitch button:focus-visible{outline-offset:-3px}
+.pilotPanel .pilotHero:has(.levelGauge) .levelGauge small{letter-spacing:0}
+.pilotPanel .pilotHero:has(.levelGauge) .levelGauge b{white-space:nowrap}
+.pilotPanel .rankTable td{overflow-wrap:anywhere}
+.pilotPanel .pilotStats b{max-width:100%}
+.pilotPanel .levelGauge{min-width:0}
+.pilotPanel .levelGauge>div:first-child{flex-wrap:wrap;gap:4px}
+.pilotPanel .levelGauge b{white-space:nowrap}
+.pilotPanel .awardCard strong{padding-right:80px}
+@media(max-width:790px){.pilotPanel .awardCard strong{padding-right:0}}
+@media(max-width:640px){
+ .pilotStats.localStats{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+ .pilotPanel nav button{font-size:clamp(10px,2.7vw,13px)}
+ .pilotPanel .careerSwitch button{font-size:clamp(10px,2.8vw,13px)}
+ .pilotPanel .pilotStats span{letter-spacing:-.025em}
+}
+@media(prefers-reduced-motion:no-preference){
+ .pilotHero .flightRoute{animation:routeTrail 12s linear infinite}
+ .pilotHero .beacon{transform-origin:527px 125px}
+}
+@keyframes routeTrail{to{stroke-dashoffset:-130}}
+#panel:is([aria-label="Pilot settings"],[aria-label="Welcome to Glidepath"]){background:#0b0c0f;border-color:#383b41;border-radius:16px}
+#panel:is([aria-label="Pilot settings"],[aria-label="Welcome to Glidepath"]) .modalHead{background:#111317;border-top:none}
+#panel:is([aria-label="Pilot settings"],[aria-label="Welcome to Glidepath"]) .modalHead h2:before{content:'';display:inline-block;vertical-align:4px;width:8px;height:8px;margin-right:11px;border-radius:50%;background:var(--orange);box-shadow:0 0 10px #ff784580}
+#prefs,#pilotSetup{display:grid;gap:12px}
+#prefs{margin-top:15px}
+#prefs .full,#pilotSetup .full,#prefs .note,#pilotSetup .note{margin-top:0}
+#prefs input,#pilotSetup input,#prefs select,#pilotSetup select,.pilotEdit :is(input,select){margin-top:2px;accent-color:var(--orange)}

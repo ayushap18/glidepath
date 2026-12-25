@@ -48,25 +48,6 @@ function pilotSnapshot(){
  const awards=milestones(p,streak.longest);
  return {p,xp,rank,streak,awards,earned:awards.filter(a=>a[3]).length}
 }
-function rankMeter({xp,rank}){
- return '<div class="places"><strong>'+rank.name+'</strong><b>'+xp.toLocaleString('en-US')+' XP</b></div>'+
- '<progress aria-label="Pilot level progress" max="1" value="'+rank.fraction+'"></progress><small>'+
- (rank.next?(rank.next-xp).toLocaleString('en-US')+' XP to '+rank.nextName:'Highest level reached')+'</small>'
-}
-function showCareer(){
- const snap=pilotSnapshot(),{p,streak}=snap;
- modal('career','Pilot progression',rankMeter(snap)+'<div class="personal">'+
- [['Landings',p.landings],['Day streak',streak.current],['Longest streak',streak.longest]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
- '<p class="note">Complete one successful Daily Challenge landing each day to extend your streak. The day resets at midnight IST. Demos do not count.</p>'+
- '<p class="note">Earn 1 XP per 10 points on successful Daily Challenge landings. Career tasks also award XP on first completion. Your progress stays in this browser.</p>'+
- [0,250,1000,3000].map(n=>'<div class="places">'+pilotRank(n).name+'<b>'+(n<=snap.xp?'✓ ':'')+n+' XP</b></div>').join('')+
- '<button class="secondary full" data-act="awards">View achievements</button><button class="primary full" data-act="service">Open pilot career</button>')
-}
-function showAwards(){
- const {awards,earned}=pilotSnapshot();
- modal('awards','Achievements','<p>'+earned+' of '+awards.length+' unlocked</p>'+awards.map(([glyph,title,goal,won])=>
- '<div class="badgeRow '+(won?'earned':'')+'">'+icon(glyph,23)+'<div><b>'+title+'</b><p>'+goal+'</p></div><span>'+(won?'Earned':'Locked')+'</span></div>').join(''))
-}
 function renderCareer(){
  const el=$('#career'),footer=$('#deckFooter');
  const day=state.a.day;

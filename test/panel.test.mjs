@@ -5,7 +5,7 @@ import {makePage} from '../scripts/page.mjs';
 // Use the actual script shipped in the download so missing bundle members fail here.
 const js=makePage(true).split('<script>')[1].split('</script>')[0];
 const shared=js.slice(0,js.indexOf('const cache={}')).replace(/^const \$=s=>document.*$/m,'');
-const app=new Function('Image','Path2D',shared+'\nreturn {practiceFlight,lessonMask,coach,windAt,step,streaks,addFlight,milestones,pilotRank,flightXP,approachLevel,drawConsole,deckMarkup,initial,scheduled,approachRange,flightReadings,instrumentStrip,target,brakeRate};')(class{},class{});
+const app=new Function('Image','Path2D',shared+'\nreturn {practiceFlight,lessonMask,coach,windAt,step,streaks,addFlight,milestones,pilotRank,flightXP,approachLevel,drawConsole,deckMarkup,initial,scheduled,approachRange,standingsFor,flightReadings,instrumentStrip,target,brakeRate};')(class{},class{});
 const a=app.scheduled('2026-12-24');
 const canvas=new Proxy({createLinearGradient(){return {addColorStop(){}}},measureText(v){return {width:String(v).length*7}}},{get:(o,k)=>o[k]??(()=>{})});
 function verify(hits,w,h,actions){
@@ -141,4 +141,14 @@ test('cockpit panels paint finite values from approach through rollout at phone 
    assert.ok(width>=44&&height>=32&&x>0&&y>0)
   }
  }
+});
+
+test('leaderboard scope keeps player counts, rank, attempts and record together',()=>{
+ const data={globalRank:8,globalTotal:110,totalTries:49,record:942,globalRows:[{score:990}],
+  dailyRank:2,total:10,tries:3,best:764,rows:[{score:814}]};
+ assert.deepEqual(app.standingsFor(data,true),{rank:8,total:110,tries:49,best:942,rows:data.globalRows});
+ assert.deepEqual(app.standingsFor(data,false),{rank:2,total:10,tries:3,best:764,rows:data.rows});
+ assert.equal(app.standingsFor({...data,totalTries:0},true).tries,0);
+ assert.equal(app.standingsFor({...data,totalTries:undefined},true).tries,undefined);
+ assert.equal(app.standingsFor({globalRows:[{me:true,tries:11}]},true).tries,11)
 });

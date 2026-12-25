@@ -45,7 +45,7 @@ async function refreshBoard(){
   state.board={dailyRank:rows.find(r=>r.me)?.rank??null,rows:rows.map(r=>r.me?{...r,tries}:r),tries,record:records.length?Math.max(...records.map(r=>r.score)):null,total:rows.length,best:rows.find(r=>r.me)?.score??null};
  }
  if(state.view==='home')redrawDeck();
- if($('#rankings'))$('#rankings').innerHTML=boardHTML();
+ if(state.modal==='profile'||state.modal==='board')updateStandings();
 }
 async function boot(){
  boardRequest++;state.ready=false;
@@ -55,7 +55,14 @@ async function boot(){
    if(!OFFLINE)history.replaceState(null,'',location.pathname+location.search);
    await start(true,null,true);return
   }
-  home();if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}await refreshBoard();reportTraffic();openInvite()}
+  home();
+  if(['#leaderboard','#profile','#career'].includes(location.hash)){
+   if(location.hash==='#leaderboard')board(true);else if(location.hash==='#profile')showProfile();else{careerDesk();await refreshBoard()}
+   reportTraffic();return
+  }
+  if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}
+  await refreshBoard();reportTraffic();openInvite()
+ }
  catch(e){home();toast('Could not connect to the flight server. Retry when connected.')}
 }
 setInterval(countdown,1000);
@@ -64,7 +71,7 @@ if(!OFFLINE){
  window.addEventListener('hashchange',()=>{if(state.ready)openInvite()});
  document.addEventListener('visibilitychange',reportTraffic)
 }
-setInterval(()=>{if(!document.hidden&&state.view==='home'&&state.ready&&!OFFLINE){if(state.modal==='competition'){refreshBoard().then(rivalSummary).catch(()=>{});const tab=$('[data-scope][aria-pressed=true]');if(tab&&tab.dataset.scope!=='live')league(tab.dataset.scope)}else if(state.modal==='board'||!state.modal)refreshBoard().catch(()=>{})}},15000);
+setInterval(()=>{if(!document.hidden&&state.view==='home'&&state.ready&&!OFFLINE){if(state.modal==='competition'){refreshBoard().then(rivalSummary).catch(()=>{});const tab=$('[data-scope][aria-pressed=true]');if(tab&&tab.dataset.scope!=='live')league(tab.dataset.scope)}else if(['board','profile'].includes(state.modal)||!state.modal)refreshBoard().catch(()=>{})}},15000);
 function modal(id,title,html,wide=false){
  stopRoute();
  state.modal=id;panel.className=wide?'wide':'';panel.setAttribute('aria-label',title);
@@ -122,22 +129,6 @@ function setupPilot(fly=false){
   e.preventDefault();if(!savePilot(e.target))return;
   closeModal();redrawDeck();if(fly)start(false,fly===true?null:fly);else{refreshBoard().catch(()=>{});openInvite()}
  }
-}
-function boardHTML(){
- const b=state.board,global=!OFFLINE&&state.globalBoard;
- const rows=global?(b.globalRows||[]):b.rows,total=global?(b.globalTotal||0):b.total;
- const tabs=OFFLINE?'':'<div class="buttons">'+[['dailyBoard','Daily'],['globalBoard','Global']].map(([action,title])=>
-  '<button class="'+((title==='Global')===global?'primary':'secondary')+'" data-act="'+action+'">'+title+'</button>').join('')+'</div>';
- return '<div class="personal">'+[['Tries today',b.tries??0],['Best today',b.best??'—'],['All-time best',b.record??'—']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
- '<div class="places"><span>'+(OFFLINE?'Device':'Daily')+' rank <b>'+rankText(b.dailyRank)+'</b></span>'+(OFFLINE?'':'<span>Global rank <b>'+rankText(b.globalRank)+'</b></span>')+'</div>'+tabs+
- '<div class="boardInfo"><b>'+(global?'All airports · All time':esc(state.a.iata)+' · RWY '+esc(state.a.runway))+'</b><span>'+total+' pilot'+(total===1?'':'s')+'</span></div>'+
- (rows.length?'<div class="scoreRow caption"><span>Rank</span><span>Pilot / Country</span><span>Tries</span><span>Best</span></div>'+rows.map(r=>'<div class="scoreRow '+(r.me?'mine':'')+'"><b>'+r.rank+'</b><strong>'+esc(r.name)+(r.me?' <small>You</small>':'')+'<small class="nation">'+esc(countryLabel(r.country))+(r.legacy?' · Classic':'')+'</small></strong><span>'+(r.tries??'—')+'</span><b>'+r.score+'</b></div>').join(''):'<div class="empty">'+icon('Trophy',40)+'<h3>Be first to land</h3><p>Complete today’s flight to set the first score.</p></div>')+
- '<p class="note">'+(OFFLINE?'Scores stay in this browser.':(global?'Top 100 all-time bests. Equal scores share a rank. Tries include all tracked daily starts.':'Top 100 daily bests. Earlier scores win ties. Each daily start counts as a try.')+(rows.some(r=>r.legacy)?' Classic scores predate try tracking.':''))+'</p>';
-}
-function board(){
- state.globalBoard=false;
- modal('board',OFFLINE?'Daily leaderboard':'Leaderboard','<p>'+titleDay(state.a.day)+'</p>'+(!OFFLINE?'<button class="secondary full" data-act="competition">Competition · Friends, championships &amp; live map</button>':'')+'<section id="rankings">'+boardHTML()+'</section><button class="primary full" data-act="fly">Fly challenge</button>');
- refreshBoard().catch(()=>toast('Could not refresh standings.'))
 }
 function logBook(){
  const rows=load('log',[]);
@@ -211,7 +202,9 @@ function act(id,el){
   case 'retry':return boot();
   case 'previewVoice':return previewVoice();
   case 'sound':pref.audio=!pref.audio;save('prefs',pref);if(state.view==='home')redrawDeck();else el.innerHTML=icon(pref.audio?'Volume2':'VolumeX');if(pref.audio)enableAudio();volume();return toast(pref.audio?'Sound on':'Sound off');
-  case 'settings':case 'profile':return preferences();
+  case 'settings':return preferences();
+  case 'profile':return showProfile();
+  case 'editPilot':return editPilot();
   case 'desk':return desk();
   case 'lock':state.adminKey='';return home();
   case 'example':return downloadJSON(scheduled(plusDays(state.a.day,1)));
@@ -221,13 +214,13 @@ function act(id,el){
   case 'schedule':return commitSchedule();
   case 'plate':if(state.view==='flight')pause(false);return plate();
   case 'guide':return guide();
-  case 'globalBoard':case 'dailyBoard':state.globalBoard=el.dataset.act==='globalBoard';$('#rankings').innerHTML=boardHTML();return;
+  case 'globalBoard':case 'dailyBoard':state.globalBoard=el.dataset.act==='globalBoard';updateStandings();return;
   case 'ghostPractice':return practiceRace();
   case 'competition':return competition();
   case 'card':return resultCard();
   case 'race':return race(el.dataset.code);
   case 'invite':return invite();
-  case 'board':if(state.view==='result')home();return board();
+  case 'board':if(state.view==='result'){home();return board(false)}return board();
   case 'cinema':return cinema(resultFilm);
   case 'lastFilm':return cinema(load('latestFilm'));
   case 'showcase':return cinema(showcase());
@@ -238,7 +231,7 @@ function act(id,el){
   case 'debrief':return landingAnalysis(resultFilm);
   case 'lastAnalysis':return landingAnalysis(load('latestFilm'));
   case 'sampleAnalysis':return landingAnalysis(showcase());
-  case 'career':return showCareer();
+  case 'career':return showAwards();
   case 'online':return location.assign('https://glidepath-3d.pages.dev/');
   case 'fly':return start(false);
   case 'demo':return start(true);

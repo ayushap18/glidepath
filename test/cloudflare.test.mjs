@@ -69,3 +69,21 @@ test('global rows count unique pilots, combine starts, and share tied ranks',asy
  assert.equal(board.globalRows.find(r=>r.me).tries,4);assert.equal(board.tries,2);
  assert.equal(board.record,900);assert.equal(board.best,750)
 });
+
+test('pilot totals include tracked starts without scores and pilots outside the global top 100',async()=>{
+ const {db,api}=fixture(),{contest}=await api('day');
+ const put=db.prepare('INSERT INTO results VALUES(?,?,?,?,?,?)');
+ const count=db.prepare('INSERT INTO attempts VALUES(?,?,?)');
+ assert.equal((await api('board')).totalTries,0);
+ count.run('prior',player,9);
+ count.run(contest,player,3);
+ const empty=await api('board');
+ assert.equal(empty.totalTries,12);assert.equal(empty.tries,3);
+ assert.equal(empty.record,null);assert.equal(empty.globalRank,null);
+ put.run('prior',player,'Pilot',710,'{}',now);
+ for(let i=0;i<100;i++)put.run('prior','peer'+i,'Pilot '+i,900,'{}',now);
+ const full=await api('board');
+ assert.equal(full.globalRows.length,100);assert.ok(!full.globalRows.some(row=>row.me));
+ assert.equal(full.globalRank,101);assert.equal(full.record,710);
+ assert.equal(full.totalTries,12);assert.equal(full.tries,3);assert.equal(full.best,null)
+});

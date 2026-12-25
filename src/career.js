@@ -98,26 +98,32 @@ function careerLaunch(id){
  state.practice=operation(id,serviceRecord(),istDay(),$('#dutyPlane')?.value);
  return start(false)
 }
+
 function careerDesk(section='licences'){
  const book=serviceRecord(),snap=pilotSnapshot(),codes=enabledFleet(book),day=istDay();
  const stamps=Object.entries(book.stamps),regions=new Set(stamps.map(([,r])=>r.country).filter(Boolean));
  const count=book.seasons[day.slice(0,7)]?.count||0;
  const tabs=[['licences','Licences'],['jobs','Airline'],['emergency','Emergencies'],['passport','Passport']];
  const row=(j,locked=false)=>{
-  const a=practiceAirports.find(x=>x.iata===j.iata);
-  return '<article class="duty"><div><small>'+[a.city+' · '+a.iata+' / '+a.runway,j.aircraft,book.earned[j.id]?'✓ Completed':'+'+j.xp+' XP'].filter(Boolean).join(' · ')+'</small><h3>'+j.title+'</h3>'+
-   (j.brief?'<p>'+j.brief+'</p>':'')+'<p>'+jobGoal(j)+'</p>'+(j.grant?'<p>Unlocks '+j.grant.map(c=>fleet.find(f=>f.code===c).name).join(' and ')+'</p>':'')+'</div>'+
-   '<button class="'+(locked||book.earned[j.id]?'secondary':'primary')+'" data-act="duty" data-job="'+j.id+'" '+(locked?'disabled':'')+'>'+(locked?'Locked':book.earned[j.id]?'Retry':'Fly')+'</button></article>'
+  const a=practiceAirports.find(x=>x.iata===j.iata),won=!!book.earned[j.id];
+  const badge=j.grant?j.id:icon(j.brief?'CircleAlert':'PlaneTakeoff',23);
+  const grant=j.grant?.map(c=>fleet.find(f=>f.code===c).name).join(' and ');
+  return `<article class="assignment ${locked?'locked':won?'passed':'available'}"><span class="assignmentCode">${badge}</span>
+   <div><small>${esc(a.city)} · ${a.iata} / ${a.runway} ${j.aircraft?' · '+j.aircraft:''}</small>
+   <h3>${j.title} <em>${won?'Completed':'+'+j.xp+' XP'}</em></h3>
+   ${j.brief?'<p>'+j.brief+'</p>':''}<p>${jobGoal(j)}</p>${grant?'<p class="grant">'+(won?'Unlocked ':'Unlocks ')+grant+'</p>':''}</div>
+   <button class="${locked||won?'secondary':'primary'}" data-act="duty" data-job="${j.id}" ${locked?'disabled':''}>${icon(locked?'Lock':won?'RotateCcw':'PlaneTakeoff',16)}${locked?'Locked':won?'Retry':'Fly'}</button></article>`
  };
- const head='<div class="service"><small>SKYLINE &nbsp; / &nbsp; '+esc(pref.name)+'</small>'+rankMeter(snap)+
-  '<div class="serviceStats"><span>Flight time<b>'+Math.floor(book.seconds/3600)+'h '+pad(Math.floor(book.seconds/60)%60)+'m '+pad(book.seconds%60)+'s</b></span><span>Fleet<b>'+codes.length+' / 6</b></span><span>Airports<b>'+stamps.length+'</b></span></div></div>';
+ const time=book.seconds<3600?Math.floor(book.seconds/60)+'m '+pad(book.seconds%60)+'s':Math.floor(book.seconds/3600)+'h '+pad(Math.floor(book.seconds/60)%60)+'m';
+ const head=pilotHero('Skyline · '+esc(pref.name),'Pilot career',levelGauge(snap))+
+  statStrip([['Clock','Flight time',time],['Plane','Fleet unlocked',codes.length+' / '+fleet.length],['MapPin','Airports',stamps.length]]);
  let body='';
- if(section==='licences')body='<p>Pass each simulator exam in order to unlock aircraft for airline assignments. All six stay available in practice.</p>'+qualifications.map((q,i)=>row(q,i>0&&!book.earned[qualifications[i-1].id])).join('');
+ if(section==='licences')body='<p>Pass each exam in order to unlock aircraft for airline assignments. All aircraft are available in practice.</p>'+qualifications.map((q,i)=>row(q,i>0&&!book.earned[qualifications[i-1].id])).join('');
  if(section==='jobs')body='<h3>SKYLINE · '+(book.jobs>=12?'Line captain':book.jobs>=5?'Line pilot':book.jobs?'Junior pilot':'Recruit')+'</h3><p>'+book.jobs+' routes completed · '+day.slice(0,7)+' season · '+count+' assignments. '+(count>=5?'150 XP bonus earned.':'Finish five this month for 150 bonus XP.')+'</p>'+
   '<label>Dispatch aircraft<select id="dutyPlane">'+codes.map(c=>'<option value="'+c+'">'+fleet.find(f=>f.code===c).name+'</option>').join('')+'</select></label>'+dispatch(day).map(j=>row(j)).join('');
  if(section==='emergency')body='<p>Unranked simulator scenarios with assigned aircraft. Each first pass earns XP.</p>'+emergencies.map(j=>row(j)).join('');
  if(section==='passport')body='<p>'+regions.size+' countries or regions · '+stamps.length+' airports. Park in a manual flight to earn a first-arrival stamp.</p><div class="passportGrid">'+
   [...stamps,...practiceAirports.filter(a=>!book.stamps[a.iata]).map(a=>[a.iata,a])].map(([key,r])=>'<div class="'+(book.stamps[key]?'stamped':'')+'"><small>'+esc(countryLabel(passportRegions[key])||'Custom field')+'</small><b>'+esc(key)+'</b>'+esc(r.city)+'<small>'+esc(r.day||'Not visited')+'</small></div>').join('')+'</div>';
- modal('service','Pilot career',head+'<div class="leagueTabs dutyTabs">'+tabs.map(([id,label])=>'<button data-act="service" data-tab="'+id+'" aria-pressed="'+(id===section)+'">'+label+'</button>').join('')+'</div>'+body+
- '<p class="note">Saved in this browser. Career flights never count as daily tries. Repeating a completed task earns no extra XP.</p><button class="secondary full" data-act="career">Streaks &amp; achievements</button>',true)
+ pilotPanel('service','Pilot career',head+'<div class="boardSwitch careerSwitch">'+tabs.map(([id,label])=>'<button data-act="service" data-tab="'+id+'" aria-pressed="'+(id===section)+'">'+label+'</button>').join('')+'</div><div class="assignments">'+body+
+ '</div><p class="pilotHint">Saved in this browser. Career flights don’t count as daily tries. Repeating a completed task earns no extra XP.</p>')
 }

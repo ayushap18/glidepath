@@ -679,6 +679,190 @@ dialog.movie{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh
  .filmData{width:60%}.filmData small{font-size:9px}
  .movie h2 span{display:inline}
 }
+
+/* Shared navigation and pilot records */
+dialog.pilotPanel{width:848px;max-height:94dvh;--line:#ffffff1c;--steel:#a9b3c1;--inset:clamp(14px,2vw,26px);background:#090a0c;border:1px solid #37393e;border-radius:18px;scrollbar-gutter:stable}
+.pilotPanel::backdrop{background:#010205bd;backdrop-filter:blur(9px)}
+.pilotPanel .modalHead{background:#0e1013fa;border-top:0;border-color:var(--line);padding:0 var(--inset);gap:8px}
+.pilotPanel .body{padding:18px var(--inset) 22px}
+.pilotPanel nav,.pilotActions,.standingsHead,.pilotCell,.levelGauge>div:first-child,.pilotLinks button,.pilotLevel,.assignment h3,.awardCard small{display:flex;align-items:center}
+.pilotPanel nav{gap:clamp(14px,2.4vw,34px)}
+.pilotPanel nav button{height:62px;font-size:14px;gap:7px;color:#bec2cb;border-bottom:2px solid transparent}
+.pilotPanel nav button:hover,.pilotPanel nav [aria-current]{color:var(--orange)}
+.pilotPanel nav [aria-current]{border-color:var(--orange)}
+.pilotPanel nav :focus-visible{outline-offset:-4px;border-radius:6px}
+.pilotPanel .modalHead .round{flex-shrink:0;background:#ffffff08;border:1px solid var(--line);width:35px;height:35px}
+.pilotHero{position:relative;isolation:isolate;background:radial-gradient(ellipse at 76% 76%,#46211399,transparent 64%),linear-gradient(105deg,#14161a,#181413);padding:19px 24px;overflow:hidden;border:1px solid #ffffff24;border-radius:14px;min-height:142px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.flightMapArt{position:absolute;width:54%;height:auto;right:-1%;top:50%;transform:translateY(-50%);z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 27%);pointer-events:none}
+.pilotHero>small,.assignment small,.rankTable th,.pilotStats span,.pilotCell small,.awardCard small,.rankSteps small,.assignment em{font:550 11px Mono,monospace;letter-spacing:.055em;text-transform:uppercase;color:var(--steel)}
+.pilotHero>small{color:#ff996c;letter-spacing:.13em;overflow-wrap:anywhere}
+.pilotHero>small:before{content:'';display:inline-block;background:currentColor;width:6px;height:6px;border-radius:50%;box-shadow:0 0 10px currentColor;margin:0 8px 2px 0}
+.pilotHero h2{font-size:clamp(28px,3.1vw,40px);font-weight:640;line-height:1.12;letter-spacing:-.045em;margin:8px 0;color:white;max-width:78%;overflow-wrap:anywhere}
+.pilotHero>div{font-size:14px;color:#c3c6ce}
+.pilotHero>button{position:absolute;bottom:15px;right:15px;padding:9px 13px;background:#0c0e11ed;border:1px solid #ffffff42;border-radius:9px;font-size:13px}
+.boardSwitch,.pilotStats,.pilotLinks,.awardGrid,.rankSteps{display:grid;gap:10px;margin:13px 0}
+.boardSwitch{grid-auto-columns:1fr;grid-auto-flow:column;gap:4px;background:#030406;border-radius:11px;padding:4px;border:1px solid var(--line)}
+.boardSwitch button{min-height:37px;border-radius:7px;color:var(--steel);font-size:14px}
+.boardSwitch button:hover{color:white}
+.boardSwitch [aria-pressed=true]{background:#28211e;color:#ff9567;box-shadow:inset 0 0 0 1px #ff956740}
+.pilotStats{grid-auto-columns:1fr;grid-auto-flow:column}
+.pilotStats>div,.pilotLinks button,.awardCard,.assignment,.pilotLevel{border:1px solid var(--line);background:#111317;border-radius:12px}
+.pilotStats>div{padding:15px 17px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:7px 9px;min-width:0}
+.pilotStats svg{color:#ff9367}
+.pilotStats b{font:580 clamp(20px,2vw,25px) Mono,monospace;grid-column:1/-1;letter-spacing:-.05em}
+.pilotStats>div:last-child b{color:var(--teal)}
+.standingsHead,.levelGauge>div:first-child{justify-content:space-between;gap:10px}
+.standingsHead{margin:18px 0 10px}
+.standingsHead strong{font-size:16px;letter-spacing:-.015em}
+.standingsHead span,.standingsHead button{font-size:13px;color:var(--steel);gap:4px}
+.standingsHead button:hover{color:var(--orange)}
+.rankingScroll{max-height:clamp(190px,33dvh,365px);overflow:auto;border-radius:12px;border:1px solid var(--line);scrollbar-width:thin}
+.rankTable{width:100%;border-collapse:collapse;background:#0e1013;table-layout:fixed}
+.rankTable th,.rankTable td{text-align:right;padding:10px 18px}
+.rankTable th{position:sticky;top:0;background:#1b1e23;z-index:1}
+.rankTable :is(th,td):first-child{text-align:center;width:90px}
+.rankTable :is(th,td):nth-child(2){text-align:left}
+.rankTable :is(th,td):nth-child(n+3){width:17%}
+.rankTable td{border-top:1px solid var(--line);font:520 15px Mono,monospace;color:#d7dbe0}
+.rankTable td:last-child{font-weight:650;color:var(--teal);font-size:17px}
+.pilotCell{gap:11px}
+.pilotInitials,.badgeIcon,.assignmentCode{display:grid;place-items:center;flex-shrink:0;background:#22262c;color:#ccd1da;border:1px solid #ffffff14}
+.pilotInitials{width:35px;height:35px;border-radius:50%;font-size:13px}
+.pilotCell strong{font:580 15px Geist,sans-serif;color:white;overflow-wrap:anywhere}
+.pilotCell small{display:block;font-size:10px;margin-top:3px;overflow-wrap:anywhere}
+.pilotCell em,.assignment em{font-style:normal;font-size:11px;color:var(--teal);margin-left:8px}
+.rankTable tr.own{background:#10231f;box-shadow:inset 3px 0 var(--teal)}
+.rankTable tbody tr:hover{background:#192025}
+.rankNo{color:#bec3cb;font-size:14px;display:inline-block;min-width:40px;padding:5px 0;border-radius:7px}
+.place1{color:#ffd285;background:#ffc5591c}.place2{color:#d9e6ef;background:#bccee31f}.place3{color:#f99b72;background:#ff7b4821}
+.clearBoard{display:grid;justify-items:center;text-align:center;gap:7px;padding:20px;border:1px dashed #454850;border-radius:12px}
+.clearBoard svg{color:var(--orange)}
+.clearBoard span,.pilotPanel .pilotHint,.pilotPanel .assignments>p{font-size:13px;color:var(--steel);line-height:1.5}
+.pilotHint{margin-top:12px}
+.pilotActions{justify-content:space-between;gap:12px;margin-top:16px}
+.pilotActions button{flex:1;min-height:44px;font-size:14px;border-radius:9px}
+.pilotLevel{gap:26px;padding:16px 20px;margin:13px 0}
+.levelGauge{flex:1}
+.levelGauge strong{color:white;font-size:16px}
+.levelGauge b{color:var(--teal);font:550 13px Mono,monospace}
+.levelGauge small{color:var(--steel);font-size:12px}
+.xpLine{border-radius:8px;overflow:hidden;background:#ffffff1a;margin:9px 0 5px}
+.xpLine i{display:block;height:5px;background:linear-gradient(90deg,#419885,var(--teal));border-radius:8px;transform-origin:left}
+.pilotLevel button{border-left:1px solid var(--line);padding:5px 0 5px 24px;font-size:13px;color:#bbbfc8;text-align:left}
+.pilotLevel button b{display:block;font:560 19px Mono,monospace;margin-top:2px;color:white}
+.pilotLevel button svg:first-child,.pilotLinks svg{color:var(--orange)}
+.pilotLinks,.awardGrid{grid-template-columns:1fr 1fr}
+.pilotLinks button{padding:15px;font-size:14px;gap:8px}
+.pilotLinks button span{margin-left:auto;font-size:13px;color:var(--steel)}
+.pilotLinks button:hover,.pilotLevel button:hover{color:var(--orange)}
+.pilotPanel .pilotEdit{max-width:530px;margin:0 auto;padding:10px 0}
+.pilotPanel .pilotEdit label,.assignments label{margin-top:16px}
+.pilotHero:has(.levelGauge)>div{width:min(44%,340px)}
+.assignments>p{margin:10px 0}
+.assignment{display:flex;align-items:center;gap:16px;padding:16px;margin-top:10px}
+.assignment>div{flex:1}
+.assignmentCode,.badgeIcon{height:48px;width:48px;border-radius:12px;font:620 14px Mono,monospace}
+.assignment h3{font-size:17px;margin:5px 0;flex-wrap:wrap;gap:4px}
+.assignment em{white-space:nowrap}
+.assignment p,.awardCard p{font-size:13px;color:#bec6d1;line-height:1.45}
+.assignment p.grant{color:#e7d1c5;margin-top:3px}
+.assignment button{min-width:104px;min-height:42px;font-size:14px;padding-inline:12px;border-radius:9px}
+.assignment.available .assignmentCode{color:#ffa174;background:#382319}
+.assignment.locked{background:#0d0f12}.assignment.locked .assignmentCode{color:#a2aaba}
+.assignment.passed .assignmentCode,.awardCard.won .badgeIcon{color:var(--teal);background:#16332e}
+.awardCard{padding:17px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;position:relative}
+.awardCard strong{font-weight:590;display:block;margin-bottom:6px;font-size:15px}
+.awardCard p{min-height:38px}
+.awardCard small{position:absolute;top:18px;right:14px;font-size:10px;gap:5px}
+.awardCard.won{background:linear-gradient(115deg,#122520,#101415);border-color:#275248}
+.awardCard.won small{color:var(--teal)}
+.rankSteps{grid-template-columns:repeat(4,1fr)}
+.rankSteps span{padding:10px 0;border-top:3px solid #33373d;font-size:13px}
+.rankSteps small{display:block;margin-top:5px}
+.rankSteps .reached{color:var(--orange);border-color:currentColor}
+@media(prefers-reduced-motion:no-preference){
+ .pilotPanel .pilotHero,.pilotPanel .assignment,.pilotPanel .awardCard,.pilotPanel .pilotStats{animation:arrival .32s ease-out backwards}
+ .pilotPanel .xpLine i{animation:fillRail .65s ease-out backwards}
+ .beacon{animation:pingPilot 3s ease-in-out infinite}
+}
+@keyframes pingPilot{50%{opacity:.07;transform:scale(1.45);transform-origin:527px 125px}}
+@media(max-width:790px){
+ .pilotPanel nav{gap:16px}.pilotPanel nav button{font-size:13px}
+ .pilotStats>div{padding:12px;gap:6px}
+ .awardCard small{position:static;grid-column:2}.awardCard p{min-height:0}
+ .pilotHero:has(.levelGauge)>div{width:60%}
+ .pilotLinks button{flex-wrap:wrap}
+}
+@media(max-width:640px){
+ dialog.pilotPanel{--inset:12px;scrollbar-gutter:auto}
+ .pilotPanel nav{flex:1;gap:2px;justify-content:space-between}
+ .pilotPanel nav button{flex-direction:column;gap:4px;font-size:clamp(9px,2.6vw,12px);height:56px}
+ .pilotPanel .modalHead{padding:0 9px}
+ .pilotPanel .body{padding-block:12px}
+ .pilotHero{padding:15px;min-height:122px}
+ .pilotHero>div{font-size:12px;max-width:72%}
+ .pilotHero>small{font-size:10px}
+ .flightMapArt{width:79%;right:-26%;opacity:.7}
+ .pilotHero>button{font-size:11px;right:8px;bottom:8px;padding:8px;gap:5px}
+ .pilotPanel[aria-label="Pilot profile"] .pilotHero>div{max-width:56%}
+ .pilotStats{gap:5px}.pilotStats>div{padding:11px 7px;display:flex;flex-direction:column;align-items:start}
+ .pilotStats span{font-size:clamp(9px,2.35vw,11px);letter-spacing:0}
+ .pilotStats b{font-size:clamp(15px,4.3vw,20px);overflow-wrap:anywhere}
+ .pilotStats svg{width:15px;height:15px}
+ .rankTable th,.rankTable td{padding:9px 5px}
+ .rankTable :is(th,td):first-child{width:47px}
+ .rankTable :is(th,td):nth-child(n+3){width:18%}
+ .rankNo,.rankTable td,.rankTable td:last-child,.pilotCell strong{font-size:13px}
+ .pilotCell small,.rankTable th{font-size:9px}
+ .pilotInitials{display:none}
+ .standingsHead strong,.boardSwitch button,.standingsHead button,.standingsHead span{font-size:12px}
+ .pilotActions button{padding:0 7px;gap:6px;font-size:13px}
+ .pilotLevel{gap:12px;padding:12px}
+ .levelGauge strong{font-size:13px}.levelGauge b,.levelGauge small{font-size:11px}
+ .pilotLevel button{padding-left:10px;font-size:11px}.pilotLevel button svg{display:none}
+ .pilotLinks{grid-template-columns:1fr}.pilotLinks button{padding:12px}
+ .pilotHero:has(.levelGauge)>div{width:85%;max-width:85%}
+ .careerSwitch{gap:2px;padding:3px}
+ .careerSwitch button{font-size:clamp(9px,2.65vw,12px)}
+ .assignment{gap:9px;padding:12px}
+ .assignmentCode{display:none}
+ .assignment h3{font-size:15px}.assignment small,.assignment em{font-size:10px}
+ .assignment em{margin:0}
+ .assignment button{font-size:12px;min-width:65px;padding:0 6px;gap:4px}
+ .assignment p,.awardCard p{font-size:12px}
+ .awardGrid{grid-template-columns:1fr}
+ .awardCard{padding:12px}.awardCard small{grid-column:2}
+ .rankSteps span,.rankSteps small{font-size:10px}
+}
+.pilotPanel h2:focus{outline:none}
+.pilotPanel .boardSwitch button:focus-visible{outline-offset:-3px}
+.pilotPanel .pilotHero:has(.levelGauge) .levelGauge small{letter-spacing:0}
+.pilotPanel .pilotHero:has(.levelGauge) .levelGauge b{white-space:nowrap}
+.pilotPanel .rankTable td{overflow-wrap:anywhere}
+.pilotPanel .pilotStats b{max-width:100%}
+.pilotPanel .levelGauge{min-width:0}
+.pilotPanel .levelGauge>div:first-child{flex-wrap:wrap;gap:4px}
+.pilotPanel .levelGauge b{white-space:nowrap}
+.pilotPanel .awardCard strong{padding-right:80px}
+@media(max-width:790px){.pilotPanel .awardCard strong{padding-right:0}}
+@media(max-width:640px){
+ .pilotStats.localStats{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+ .pilotPanel nav button{font-size:clamp(10px,2.7vw,13px)}
+ .pilotPanel .careerSwitch button{font-size:clamp(10px,2.8vw,13px)}
+ .pilotPanel .pilotStats span{letter-spacing:-.025em}
+}
+@media(prefers-reduced-motion:no-preference){
+ .pilotHero .flightRoute{animation:routeTrail 12s linear infinite}
+ .pilotHero .beacon{transform-origin:527px 125px}
+}
+@keyframes routeTrail{to{stroke-dashoffset:-130}}
+#panel:is([aria-label="Pilot settings"],[aria-label="Welcome to Glidepath"]){background:#0b0c0f;border-color:#383b41;border-radius:16px}
+#panel:is([aria-label="Pilot settings"],[aria-label="Welcome to Glidepath"]) .modalHead{background:#111317;border-top:none}
+#panel:is([aria-label="Pilot settings"],[aria-label="Welcome to Glidepath"]) .modalHead h2:before{content:'';display:inline-block;vertical-align:4px;width:8px;height:8px;margin-right:11px;border-radius:50%;background:var(--orange);box-shadow:0 0 10px #ff784580}
+#prefs,#pilotSetup{display:grid;gap:12px}
+#prefs{margin-top:15px}
+#prefs .full,#pilotSetup .full,#prefs .note,#pilotSetup .note{margin-top:0}
+#prefs input,#pilotSetup input,#prefs select,#pilotSetup select,.pilotEdit :is(input,select){margin-top:2px;accent-color:var(--orange)}
 </style>
 <!--
 Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font) Geist-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
@@ -2785,28 +2969,34 @@ function careerLaunch(id){
  state.practice=operation(id,serviceRecord(),istDay(),$('#dutyPlane')?.value);
  return start(false)
 }
+
 function careerDesk(section='licences'){
  const book=serviceRecord(),snap=pilotSnapshot(),codes=enabledFleet(book),day=istDay();
  const stamps=Object.entries(book.stamps),regions=new Set(stamps.map(([,r])=>r.country).filter(Boolean));
  const count=book.seasons[day.slice(0,7)]?.count||0;
  const tabs=[['licences','Licences'],['jobs','Airline'],['emergency','Emergencies'],['passport','Passport']];
  const row=(j,locked=false)=>{
-  const a=practiceAirports.find(x=>x.iata===j.iata);
-  return '<article class="duty"><div><small>'+[a.city+' · '+a.iata+' / '+a.runway,j.aircraft,book.earned[j.id]?'✓ Completed':'+'+j.xp+' XP'].filter(Boolean).join(' · ')+'</small><h3>'+j.title+'</h3>'+
-   (j.brief?'<p>'+j.brief+'</p>':'')+'<p>'+jobGoal(j)+'</p>'+(j.grant?'<p>Unlocks '+j.grant.map(c=>fleet.find(f=>f.code===c).name).join(' and ')+'</p>':'')+'</div>'+
-   '<button class="'+(locked||book.earned[j.id]?'secondary':'primary')+'" data-act="duty" data-job="'+j.id+'" '+(locked?'disabled':'')+'>'+(locked?'Locked':book.earned[j.id]?'Retry':'Fly')+'</button></article>'
+  const a=practiceAirports.find(x=>x.iata===j.iata),won=!!book.earned[j.id];
+  const badge=j.grant?j.id:icon(j.brief?'CircleAlert':'PlaneTakeoff',23);
+  const grant=j.grant?.map(c=>fleet.find(f=>f.code===c).name).join(' and ');
+  return `<article class="assignment ${locked?'locked':won?'passed':'available'}"><span class="assignmentCode">${badge}</span>
+   <div><small>${esc(a.city)} · ${a.iata} / ${a.runway} ${j.aircraft?' · '+j.aircraft:''}</small>
+   <h3>${j.title} <em>${won?'Completed':'+'+j.xp+' XP'}</em></h3>
+   ${j.brief?'<p>'+j.brief+'</p>':''}<p>${jobGoal(j)}</p>${grant?'<p class="grant">'+(won?'Unlocked ':'Unlocks ')+grant+'</p>':''}</div>
+   <button class="${locked||won?'secondary':'primary'}" data-act="duty" data-job="${j.id}" ${locked?'disabled':''}>${icon(locked?'Lock':won?'RotateCcw':'PlaneTakeoff',16)}${locked?'Locked':won?'Retry':'Fly'}</button></article>`
  };
- const head='<div class="service"><small>SKYLINE &nbsp; / &nbsp; '+esc(pref.name)+'</small>'+rankMeter(snap)+
-  '<div class="serviceStats"><span>Flight time<b>'+Math.floor(book.seconds/3600)+'h '+pad(Math.floor(book.seconds/60)%60)+'m '+pad(book.seconds%60)+'s</b></span><span>Fleet<b>'+codes.length+' / 6</b></span><span>Airports<b>'+stamps.length+'</b></span></div></div>';
+ const time=book.seconds<3600?Math.floor(book.seconds/60)+'m '+pad(book.seconds%60)+'s':Math.floor(book.seconds/3600)+'h '+pad(Math.floor(book.seconds/60)%60)+'m';
+ const head=pilotHero('Skyline · '+esc(pref.name),'Pilot career',levelGauge(snap))+
+  statStrip([['Clock','Flight time',time],['Plane','Fleet unlocked',codes.length+' / '+fleet.length],['MapPin','Airports',stamps.length]]);
  let body='';
- if(section==='licences')body='<p>Pass each simulator exam in order to unlock aircraft for airline assignments. All six stay available in practice.</p>'+qualifications.map((q,i)=>row(q,i>0&&!book.earned[qualifications[i-1].id])).join('');
+ if(section==='licences')body='<p>Pass each exam in order to unlock aircraft for airline assignments. All aircraft are available in practice.</p>'+qualifications.map((q,i)=>row(q,i>0&&!book.earned[qualifications[i-1].id])).join('');
  if(section==='jobs')body='<h3>SKYLINE · '+(book.jobs>=12?'Line captain':book.jobs>=5?'Line pilot':book.jobs?'Junior pilot':'Recruit')+'</h3><p>'+book.jobs+' routes completed · '+day.slice(0,7)+' season · '+count+' assignments. '+(count>=5?'150 XP bonus earned.':'Finish five this month for 150 bonus XP.')+'</p>'+
   '<label>Dispatch aircraft<select id="dutyPlane">'+codes.map(c=>'<option value="'+c+'">'+fleet.find(f=>f.code===c).name+'</option>').join('')+'</select></label>'+dispatch(day).map(j=>row(j)).join('');
  if(section==='emergency')body='<p>Unranked simulator scenarios with assigned aircraft. Each first pass earns XP.</p>'+emergencies.map(j=>row(j)).join('');
  if(section==='passport')body='<p>'+regions.size+' countries or regions · '+stamps.length+' airports. Park in a manual flight to earn a first-arrival stamp.</p><div class="passportGrid">'+
   [...stamps,...practiceAirports.filter(a=>!book.stamps[a.iata]).map(a=>[a.iata,a])].map(([key,r])=>'<div class="'+(book.stamps[key]?'stamped':'')+'"><small>'+esc(countryLabel(passportRegions[key])||'Custom field')+'</small><b>'+esc(key)+'</b>'+esc(r.city)+'<small>'+esc(r.day||'Not visited')+'</small></div>').join('')+'</div>';
- modal('service','Pilot career',head+'<div class="leagueTabs dutyTabs">'+tabs.map(([id,label])=>'<button data-act="service" data-tab="'+id+'" aria-pressed="'+(id===section)+'">'+label+'</button>').join('')+'</div>'+body+
- '<p class="note">Saved in this browser. Career flights never count as daily tries. Repeating a completed task earns no extra XP.</p><button class="secondary full" data-act="career">Streaks &amp; achievements</button>',true)
+ pilotPanel('service','Pilot career',head+'<div class="boardSwitch careerSwitch">'+tabs.map(([id,label])=>'<button data-act="service" data-tab="'+id+'" aria-pressed="'+(id===section)+'">'+label+'</button>').join('')+'</div><div class="assignments">'+body+
+ '</div><p class="pilotHint">Saved in this browser. Career flights don’t count as daily tries. Repeating a completed task earns no extra XP.</p>')
 }
 
 // Only derive telemetry from a matching replay; no flight session or score is written.
@@ -3035,25 +3225,6 @@ function pilotSnapshot(){
  const awards=milestones(p,streak.longest);
  return {p,xp,rank,streak,awards,earned:awards.filter(a=>a[3]).length}
 }
-function rankMeter({xp,rank}){
- return '<div class="places"><strong>'+rank.name+'</strong><b>'+xp.toLocaleString('en-US')+' XP</b></div>'+
- '<progress aria-label="Pilot level progress" max="1" value="'+rank.fraction+'"></progress><small>'+
- (rank.next?(rank.next-xp).toLocaleString('en-US')+' XP to '+rank.nextName:'Highest level reached')+'</small>'
-}
-function showCareer(){
- const snap=pilotSnapshot(),{p,streak}=snap;
- modal('career','Pilot progression',rankMeter(snap)+'<div class="personal">'+
- [['Landings',p.landings],['Day streak',streak.current],['Longest streak',streak.longest]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
- '<p class="note">Complete one successful Daily Challenge landing each day to extend your streak. The day resets at midnight IST. Demos do not count.</p>'+
- '<p class="note">Earn 1 XP per 10 points on successful Daily Challenge landings. Career tasks also award XP on first completion. Your progress stays in this browser.</p>'+
- [0,250,1000,3000].map(n=>'<div class="places">'+pilotRank(n).name+'<b>'+(n<=snap.xp?'✓ ':'')+n+' XP</b></div>').join('')+
- '<button class="secondary full" data-act="awards">View achievements</button><button class="primary full" data-act="service">Open pilot career</button>')
-}
-function showAwards(){
- const {awards,earned}=pilotSnapshot();
- modal('awards','Achievements','<p>'+earned+' of '+awards.length+' unlocked</p>'+awards.map(([glyph,title,goal,won])=>
- '<div class="badgeRow '+(won?'earned':'')+'">'+icon(glyph,23)+'<div><b>'+title+'</b><p>'+goal+'</p></div><span>'+(won?'Earned':'Locked')+'</span></div>').join(''))
-}
 function renderCareer(){
  const el=$('#career'),footer=$('#deckFooter');
  const day=state.a.day;
@@ -3071,6 +3242,118 @@ function renderCareer(){
  tile('awards','Medal','Achievements','<span class="streakCount">'+earned+' <small>of '+awards.length+' earned</small></span>'+
  '<span class="badges">'+awards.map(([glyph,title,goal,won])=>'<span title="'+title+' · '+goal+'" class="'+(won?'won':'')+'">'+icon(glyph,17)+'</span>').join('')+'</span><small>'+(awards.find(a=>!a[3])?.[2]||'All achievements earned')+'</small>')+
  tile('book','BookOpen','Recent flights',recent.length?recent.map(r=>'<span class="recent"><span>'+esc(r.city)+'<small>'+esc(r.day)+' · '+esc(modeTitle(r.mode))+' · '+esc(r.end)+'</small></span><b>'+(r.end==='Parked'?r.points:'—')+'</b></span>').join(''):'<span class="emptyFlights">'+icon('PlaneTakeoff',27)+'<small>Your last three manual flights will appear here.</small></span>')
+}
+
+// Connected standings use the server's ranks, including ties and ranks beyond the top 100.
+// XP, licences and milestones belong to the pilot on this device.
+function pilotPanel(id,title,body){
+ const pages=[['board','Trophy','Leaderboard'],['profile','User','Profile'],['service','PlaneTakeoff','Career'],['awards','Medal','Achievements']];
+ modal(id,title,body,true);
+ panel.classList.add('pilotPanel');
+ panel.querySelector('h2').outerHTML='<nav aria-label="Pilot screens">'+pages.map(([key,glyph,label])=>
+  `<button data-act="${key}" ${key===id?'aria-current="page"':''}>${icon(glyph,17)}${label}</button>`).join('')+'</nav>';
+ const heading=panel.querySelector('h2');
+ heading.tabIndex=-1;heading.focus({preventScroll:true})
+}
+function flightMapArt(){
+ return `<svg class="flightMapArt" aria-hidden="true" viewBox="0 0 720 320">
+ <defs><pattern id="mapMesh" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.9" fill="#fea27a"/></pattern></defs>
+ <path fill="url(#mapMesh)" opacity=".47" d="${landPath}"/>
+ <g fill="none" stroke="#ff9865" stroke-width="2"><path opacity=".6" class="flightRoute" stroke-dasharray="6 7" d="M112 104Q210 0 356 79T605 112"/><path d="M235 231Q383 9 527 125"/></g>
+ <g fill="#ffac78"><circle cx="112" cy="104" r="6"/><circle cx="356" cy="79" r="6"/><circle cx="605" cy="112" r="6"/><circle cx="235" cy="231" r="6"/><circle cx="527" cy="125" r="6"/><circle class="beacon" cx="527" cy="125" r="17" opacity=".28"/></g>
+ <path fill="#fff2db" transform="translate(440 78) rotate(8)" d="M-18 0l-8-9h5l10 5h8l-12-23h6L9-4h13q13 4 0 8H9L-9 27h-6L-3 4h-8l-10 5h-5z"/></svg>`
+}
+function pilotHero(kicker,title,detail,action=''){
+ return `<section class="pilotHero">${flightMapArt()}<small>${kicker}</small><h2>${title}</h2><div>${detail}</div>${action}</section>`
+}
+function statStrip(items){
+ return '<div class="pilotStats'+(items.length===4?' localStats':'')+'">'+items.map(([glyph,k,v])=>`<div>${icon(glyph,17)}<span>${k}</span><b>${esc(v??'—')}</b></div>`).join('')+'</div>'
+}
+function standingsFor(b,global){
+ const rows=global?b.globalRows||[]:b.rows||[];
+ return {rows,total:global?b.globalTotal||0:b.total||0,rank:global?b.globalRank:b.dailyRank,
+  tries:global?b.totalTries??rows.find(row=>row.me)?.tries:b.tries,best:global?b.record:b.best}
+}
+function rankStats(b){
+ const all=standingsFor(b,true);
+ return statStrip(OFFLINE?[['Trophy','Device rank',rankText(b.dailyRank)],['RotateCcw','Tries today',b.tries],['Star','Best today',b.best],['Award','Best ever',b.record]]:
+  [['Globe','Global rank',rankText(all.rank)],['RotateCcw','Total tries',all.tries],['Trophy','All-time best',all.best]])+
+  (OFFLINE?'':statStrip([['Flag','Daily rank',rankText(b.dailyRank)],['RotateCcw','Tries today',b.tries],['Star','Best today',b.best]]))
+}
+function boardHTML(b,global){
+ const {rows,total,rank,tries,best}=standingsFor(b,global);
+ const stage=global?'All airports · All time':esc(state.a.iata)+' · RWY '+esc(state.a.runway);
+ const explanation=OFFLINE?'Device scores stay in this browser.':(global?'Equal best scores share a rank. Total tries include all tracked daily starts.':'Earlier landings win ties. Every daily start counts as a try.')+(rows.some(r=>r.tries==null)?' A dash in Tries means no attempts were tracked.':'');
+ const list=rows.map(r=>`<tr class="${r.me?'own':''}"><td><span class="rankNo place${r.rank}">${rankText(r.rank)}</span></td>
+ <td><div class="pilotCell"><span class="pilotInitials">${esc((r.name||'GP').slice(0,2).toUpperCase())}</span><div><strong>${esc(r.name)}</strong>${r.me?'<em>You</em>':''}<small>${esc(countryLabel(r.country)||'—')}${r.legacy?' · Classic':''}</small></div></div></td>
+ <td>${r.tries??'—'}</td><td>${r.score}</td></tr>`).join('');
+ return statStrip([['Trophy',global?'Global rank':OFFLINE?'Device rank':'Daily rank',rankText(rank)],['RotateCcw',global?'Total tries':'Tries today',tries],['Star',global?'All-time best':'Best today',best]])+
+ `<div class="standingsHead"><strong>${stage}</strong><span>${total.toLocaleString('en-US')} pilot${total===1?'':'s'}${total>100?' · Top 100':''}</span></div>
+ ${rows.length?`<div class="rankingScroll"><table class="rankTable"><thead><tr><th>Rank</th><th>Pilot</th><th>Tries</th><th>Best</th></tr></thead><tbody>${list}</tbody></table></div>`:
+ '<div class="clearBoard">'+icon('Trophy',30)+'<b>No scores yet</b><span>Complete a daily landing to set the first score.</span></div>'}
+ <p class="pilotHint">${explanation}</p>`
+}
+function updateStandings(){
+ const list=$('#rankings'),stats=$('#profileStats');
+ if(stats){const html=rankStats(state.board);if(stats.saved!==html){stats.innerHTML=html;stats.saved=html}}
+ if(!list)return;
+ const global=!!state.globalBoard;
+ for(const button of panel.querySelectorAll('.boardSwitch button'))button.setAttribute('aria-pressed',String((button.dataset.act==='globalBoard')===global));
+ const summary=panel.querySelector('.pilotHero>div');
+ summary.textContent=global?'Best daily score per pilot across all airports':titleDay(state.a.day)+' · Daily reset at 00:00 IST';
+ const html=boardHTML(state.board,global);
+ if(list.saved===html)return;
+ const scroll=list.dataset.scope===String(global)?list.querySelector('.rankingScroll')?.scrollTop:0;
+ list.dataset.scope=global;list.saved=html;list.innerHTML=html;
+ if(scroll)list.querySelector('.rankingScroll')?.scrollTo(0,scroll)
+}
+function board(global=true){
+ state.globalBoard=!OFFLINE&&global;
+ const tabs=OFFLINE?'':`<div class="boardSwitch"><button data-act="globalBoard">${icon('Globe',16)}Global</button><button data-act="dailyBoard">${icon('CalendarDays',16)}Daily</button></div>`;
+ pilotPanel('board','Leaderboard',pilotHero(OFFLINE?'Local standings':'Flight standings','Leaderboard',titleDay(state.a.day)+' · Midnight reset (IST)')+tabs+
+ '<section id="rankings"></section><div class="pilotActions">'+(OFFLINE?'':'<button class="secondary" data-act="competition">'+icon('Users',17)+'Competition</button>')+'<button class="primary" data-act="fly">'+icon('PlaneTakeoff',18)+'Fly challenge</button></div>');
+ updateStandings();refreshBoard().catch(()=>toast('Could not refresh standings.'))
+}
+function levelGauge({xp,rank}){
+ return `<div class="levelGauge"><div><strong>${rank.name}</strong><b>${xp.toLocaleString('en-US')} XP</b></div>
+ <div class="xpLine" role="meter" aria-label="Pilot level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(rank.fraction*100)}"><i style="width:${100*rank.fraction}%"></i></div>
+ <small>${rank.next?(rank.next-xp).toLocaleString('en-US')+' XP to '+rank.nextName:'Highest level reached'}</small></div>`
+}
+function showProfile(){
+ const snap=pilotSnapshot(),{earned,awards}=snap,book=serviceRecord();
+ const pilot=esc(pref.name),country=esc(countryLabel(pref.country)||'Select your country');
+ pilotPanel('profile','Pilot profile',pilotHero('Pilot profile',pilot,country+' · '+snap.rank.name,
+  '<button data-act="editPilot">'+icon('User',15)+'Edit profile</button>')+
+ `<div class="pilotLevel">${levelGauge(snap)}<button data-act="awards">${icon('Medal',25)}<span>Achievements<b>${earned} / ${awards.length}</b></span>${icon('ChevronRight',16)}</button></div>
+ <div class="standingsHead"><strong>Flight record</strong><button data-act="board">Leaderboard ${icon('ChevronRight',15)}</button></div>
+ <section id="profileStats">${rankStats(state.board)}</section>
+ <div class="pilotLinks"><button data-act="service">${icon('Plane',18)}Pilot career <span>${Object.keys(book.stamps).length} airport${Object.keys(book.stamps).length===1?'':'s'}</span></button>
+ <button data-act="awards">${icon('CalendarDays',18)}Daily streak <span>${snap.streak.current} day${snap.streak.current===1?'':'s'}</span></button></div>
+ <div class="pilotActions"><button class="secondary" data-act="settings">${icon('Settings',16)}Settings</button><button class="secondary" data-act="book">${icon('BookOpen',16)}Logbook</button></div>`);
+ refreshBoard().catch(()=>toast('Could not refresh standings.'))
+}
+function editPilot(){
+ pilotPanel('profile','Edit pilot profile','<form class="pilotEdit" id="pilotEdit"><h2>Edit profile</h2>'+pilotFields()+'<div class="pilotActions"><button type="button" class="secondary" data-act="profile">Cancel</button><button class="primary">Save profile</button></div></form>');
+ $('#pilotEdit').onsubmit=e=>{
+  e.preventDefault();if(!savePilot(e.target))return;
+  redrawDeck();showProfile();toast('Profile saved')
+ }
+}
+function showAwards(){
+ const snap=pilotSnapshot(),{awards,earned,p,streak}=snap;
+ const goals=[[p.landings,1],[Number(!!p.gates),1],[Number(!!p.precise),1],[p.best,900],[streak.longest,3],[p.best,1000],[streak.longest,7],[p.landings,25]];
+ const badges=awards.map(([glyph,title,goal,won],i)=>{
+  const [value,max]=goals[i];
+  return `<article class="awardCard ${won?'won':''}"><div class="badgeIcon">${icon(glyph,24)}</div><div><strong>${title}</strong><p>${goal}</p>
+  <div class="xpLine"><i style="width:${100*Math.min(1,value/max)}%"></i></div></div>
+  <small>${icon(won?'CircleCheck':'Lock',13)}${won?'Earned':value+' / '+max}</small></article>`
+ }).join('');
+ const levels=[0,250,1000,3000].map(n=>`<span class="${n<=snap.xp?'reached':''}">${pilotRank(n).name}<small>${n} XP</small></span>`).join('');
+ pilotPanel('awards','Achievements',pilotHero('Daily challenges','Achievements',earned+' of '+awards.length+' earned · '+snap.xp+' XP')+
+ statStrip([['PlaneLanding','Landings',p.landings],['CalendarDays','Day streak',streak.current],['Flag','Longest streak',streak.longest]])+
+ `<div class="awardGrid">${badges}</div><div class="rankSteps">${levels}</div>
+ <p class="pilotHint">Land manually in the Daily Challenge to earn badges and keep your streak. Each successful landing earns 1 XP per 10 points. The day resets at midnight IST.</p>
+ <div class="pilotActions"><button class="secondary" data-act="service">Pilot career</button><button class="primary" data-act="fly">Fly challenge</button></div>`)
 }
 
 // Common artwork for the briefing screen and the cockpit. All positions are CSS pixels.
@@ -4209,7 +4492,7 @@ async function refreshBoard(){
   state.board={dailyRank:rows.find(r=>r.me)?.rank??null,rows:rows.map(r=>r.me?{...r,tries}:r),tries,record:records.length?Math.max(...records.map(r=>r.score)):null,total:rows.length,best:rows.find(r=>r.me)?.score??null};
  }
  if(state.view==='home')redrawDeck();
- if($('#rankings'))$('#rankings').innerHTML=boardHTML();
+ if(state.modal==='profile'||state.modal==='board')updateStandings();
 }
 async function boot(){
  boardRequest++;state.ready=false;
@@ -4219,7 +4502,14 @@ async function boot(){
    if(!OFFLINE)history.replaceState(null,'',location.pathname+location.search);
    await start(true,null,true);return
   }
-  home();if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}await refreshBoard();reportTraffic();openInvite()}
+  home();
+  if(['#leaderboard','#profile','#career'].includes(location.hash)){
+   if(location.hash==='#leaderboard')board(true);else if(location.hash==='#profile')showProfile();else{careerDesk();await refreshBoard()}
+   reportTraffic();return
+  }
+  if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}
+  await refreshBoard();reportTraffic();openInvite()
+ }
  catch(e){home();toast('Could not connect to the flight server. Retry when connected.')}
 }
 setInterval(countdown,1000);
@@ -4228,7 +4518,7 @@ if(!OFFLINE){
  window.addEventListener('hashchange',()=>{if(state.ready)openInvite()});
  document.addEventListener('visibilitychange',reportTraffic)
 }
-setInterval(()=>{if(!document.hidden&&state.view==='home'&&state.ready&&!OFFLINE){if(state.modal==='competition'){refreshBoard().then(rivalSummary).catch(()=>{});const tab=$('[data-scope][aria-pressed=true]');if(tab&&tab.dataset.scope!=='live')league(tab.dataset.scope)}else if(state.modal==='board'||!state.modal)refreshBoard().catch(()=>{})}},15000);
+setInterval(()=>{if(!document.hidden&&state.view==='home'&&state.ready&&!OFFLINE){if(state.modal==='competition'){refreshBoard().then(rivalSummary).catch(()=>{});const tab=$('[data-scope][aria-pressed=true]');if(tab&&tab.dataset.scope!=='live')league(tab.dataset.scope)}else if(['board','profile'].includes(state.modal)||!state.modal)refreshBoard().catch(()=>{})}},15000);
 function modal(id,title,html,wide=false){
  stopRoute();
  state.modal=id;panel.className=wide?'wide':'';panel.setAttribute('aria-label',title);
@@ -4286,22 +4576,6 @@ function setupPilot(fly=false){
   e.preventDefault();if(!savePilot(e.target))return;
   closeModal();redrawDeck();if(fly)start(false,fly===true?null:fly);else{refreshBoard().catch(()=>{});openInvite()}
  }
-}
-function boardHTML(){
- const b=state.board,global=!OFFLINE&&state.globalBoard;
- const rows=global?(b.globalRows||[]):b.rows,total=global?(b.globalTotal||0):b.total;
- const tabs=OFFLINE?'':'<div class="buttons">'+[['dailyBoard','Daily'],['globalBoard','Global']].map(([action,title])=>
-  '<button class="'+((title==='Global')===global?'primary':'secondary')+'" data-act="'+action+'">'+title+'</button>').join('')+'</div>';
- return '<div class="personal">'+[['Tries today',b.tries??0],['Best today',b.best??'—'],['All-time best',b.record??'—']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
- '<div class="places"><span>'+(OFFLINE?'Device':'Daily')+' rank <b>'+rankText(b.dailyRank)+'</b></span>'+(OFFLINE?'':'<span>Global rank <b>'+rankText(b.globalRank)+'</b></span>')+'</div>'+tabs+
- '<div class="boardInfo"><b>'+(global?'All airports · All time':esc(state.a.iata)+' · RWY '+esc(state.a.runway))+'</b><span>'+total+' pilot'+(total===1?'':'s')+'</span></div>'+
- (rows.length?'<div class="scoreRow caption"><span>Rank</span><span>Pilot / Country</span><span>Tries</span><span>Best</span></div>'+rows.map(r=>'<div class="scoreRow '+(r.me?'mine':'')+'"><b>'+r.rank+'</b><strong>'+esc(r.name)+(r.me?' <small>You</small>':'')+'<small class="nation">'+esc(countryLabel(r.country))+(r.legacy?' · Classic':'')+'</small></strong><span>'+(r.tries??'—')+'</span><b>'+r.score+'</b></div>').join(''):'<div class="empty">'+icon('Trophy',40)+'<h3>Be first to land</h3><p>Complete today’s flight to set the first score.</p></div>')+
- '<p class="note">'+(OFFLINE?'Scores stay in this browser.':(global?'Top 100 all-time bests. Equal scores share a rank. Tries include all tracked daily starts.':'Top 100 daily bests. Earlier scores win ties. Each daily start counts as a try.')+(rows.some(r=>r.legacy)?' Classic scores predate try tracking.':''))+'</p>';
-}
-function board(){
- state.globalBoard=false;
- modal('board',OFFLINE?'Daily leaderboard':'Leaderboard','<p>'+titleDay(state.a.day)+'</p>'+(!OFFLINE?'<button class="secondary full" data-act="competition">Competition · Friends, championships &amp; live map</button>':'')+'<section id="rankings">'+boardHTML()+'</section><button class="primary full" data-act="fly">Fly challenge</button>');
- refreshBoard().catch(()=>toast('Could not refresh standings.'))
 }
 function logBook(){
  const rows=load('log',[]);
@@ -4375,7 +4649,9 @@ function act(id,el){
   case 'retry':return boot();
   case 'previewVoice':return previewVoice();
   case 'sound':pref.audio=!pref.audio;save('prefs',pref);if(state.view==='home')redrawDeck();else el.innerHTML=icon(pref.audio?'Volume2':'VolumeX');if(pref.audio)enableAudio();volume();return toast(pref.audio?'Sound on':'Sound off');
-  case 'settings':case 'profile':return preferences();
+  case 'settings':return preferences();
+  case 'profile':return showProfile();
+  case 'editPilot':return editPilot();
   case 'desk':return desk();
   case 'lock':state.adminKey='';return home();
   case 'example':return downloadJSON(scheduled(plusDays(state.a.day,1)));
@@ -4385,13 +4661,13 @@ function act(id,el){
   case 'schedule':return commitSchedule();
   case 'plate':if(state.view==='flight')pause(false);return plate();
   case 'guide':return guide();
-  case 'globalBoard':case 'dailyBoard':state.globalBoard=el.dataset.act==='globalBoard';$('#rankings').innerHTML=boardHTML();return;
+  case 'globalBoard':case 'dailyBoard':state.globalBoard=el.dataset.act==='globalBoard';updateStandings();return;
   case 'ghostPractice':return practiceRace();
   case 'competition':return competition();
   case 'card':return resultCard();
   case 'race':return race(el.dataset.code);
   case 'invite':return invite();
-  case 'board':if(state.view==='result')home();return board();
+  case 'board':if(state.view==='result'){home();return board(false)}return board();
   case 'cinema':return cinema(resultFilm);
   case 'lastFilm':return cinema(load('latestFilm'));
   case 'showcase':return cinema(showcase());
@@ -4402,7 +4678,7 @@ function act(id,el){
   case 'debrief':return landingAnalysis(resultFilm);
   case 'lastAnalysis':return landingAnalysis(load('latestFilm'));
   case 'sampleAnalysis':return landingAnalysis(showcase());
-  case 'career':return showCareer();
+  case 'career':return showAwards();
   case 'online':return location.assign('https://glidepath-3d.pages.dev/');
   case 'fly':return start(false);
   case 'demo':return start(true);

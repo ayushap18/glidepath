@@ -113,12 +113,12 @@ export async function handleApi(req,env,now=Date.now()){
   const invite=await get('SELECT code FROM race_tracks WHERE contest=? AND player=?',contest,player);
   const leader=races[0];
   const own=list.find(r=>r.player===player);
-  const counts=await get('SELECT tries FROM attempts WHERE contest=? AND player=?',contest,player);
+  const counts=await get('SELECT SUM(CASE WHEN contest=? THEN tries ELSE 0 END) AS tries,SUM(tries) AS lifetime FROM attempts WHERE player=?',contest,player);
   const personal=await get('SELECT MAX(score) AS record FROM results WHERE player=?',player);
   const ahead=personal.record==null?null:await get('SELECT COUNT(DISTINCT player) AS n FROM results WHERE score>?',personal.record);
   const row=r=>({...JSON.parse(r.data),rank:r.position,me:r.player===player,name:r.callsign,tries:r.tries,score:r.score});
   return send({contest,invite:invite?.code??null,leader:leader?{name:leader.callsign,score:leader.score,code:leader.code}:null,dailyRank:own?.position??null,globalRank:ahead?ahead.n+1:null,
-   tries:counts?.tries??0,record:personal.record,total:list[0]?.total??0,best:own?.score??null,
+   tries:counts?.tries??0,totalTries:counts?.lifetime??0,record:personal.record,total:list[0]?.total??0,best:own?.score??null,
    rows:list.slice(0,100).map(row),globalRows:global.map(row),globalTotal:global[0]?.total??0},200,headers);
  }
  if(!post)return bad('Route not found.',404);
