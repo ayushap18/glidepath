@@ -103,7 +103,7 @@ const flightFragment=flightHeader+`
 in vec3 world,local,normalV,base;
 flat in int kind;
 out vec4 frag;
-uniform bool showcase;
+uniform bool showcase,sideCamera;
 uniform sampler2D skyMap;
 uniform sampler2D district;
 uniform sampler2D nameplate;
@@ -132,7 +132,9 @@ vec3 fog(vec3 col,vec3 v,float d){
 }
 vec3 atmosphere(vec3 v){
  float x=atan(v.x,v.z),y=asin(clamp(v.y,-1.,1.));
- float u=.5+(x+.219*dusk)*.971;
+ // Side cameras span the mirrored wrap of the forward sky atlas.
+ // Project one continuous slice across the entire flyby.
+ float u=sideCamera?.5+.43*sin(x*.6):.5+(x+.219*dusk)*.971;
  float t=clamp(.978-y*2.78,.014,.987);
  vec3 c=textureLod(skyMap,vec2(u,(t+day+2.*night)/3.),0.).rgb;
  vec3 zenith=mix(mix(vec3(.066,.124,.263),vec3(.062,.334,.675),day),vec3(.019,.039,.1),night);

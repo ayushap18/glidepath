@@ -230,11 +230,12 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
   const gap=sw>=320?7:4,small=sw<270||sh<133,upper=sh>151?32:0;
   if(upper){
    dot(c,r+9,b+12,3,coral);
-   label(aircraftFor(a).code+(demo?'  /  DEMO':'  /  CONTROLS'),r+19,b+12,12,ice,'left',sw*.52);
-   label('PWR '+Math.round(s.thrust)+'%',r+sw-5,b+12,13,aqua,'right')
+   label(demo?'DEMO  /  YOKE':'FLIGHT YOKE',r+19,b+12,12,ice,'left',sw*.52);
+   label('THRUST  '+Math.round(s.thrust)+'%',r+sw-5,b+12,13,aqua,'right')
   }
   const Y=b+upper,D=sh-upper;
-  const steer=sw*.47,powX=r+steer+gap*1.7,powW=sw-(powX-r);
+  const steer=sw*.49,powX=r+steer+gap*2,powW=sw-(powX-r);
+  line(c,powX-gap,Y+2,powX-gap,Y+D-2,'#383c43');
   const key=(id,help,face,x,y,ww,hh,emph=false)=>{
    const active=!!(mask&id),dip=active?2:0;
    rect(x,y+2,ww,hh-1,6,'#090909','#0b0b0b',2);
@@ -246,7 +247,13 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
     const rad=Math.min(10,hh*.225,ww*.26);
     c.lineCap='round';line(c,0,rad,0,-rad,tint,2.5);line(c,-rad*.8,-rad*.14,0,-rad,tint,2.5);line(c,rad*.8,-rad*.14,0,-rad,tint,2.5);c.restore();
     if(caption)label(({1:'LEFT',2:'RIGHT',4:'NOSE DN',8:'NOSE UP'})[id],x+ww/2,y+hh-15+dip,10,active?tint:'#c2d0de','center',ww-4)
-   }else txt(face,x+ww/2,y+hh/2+dip-1,small?12:15,tint,650,'center',false,ww-6);
+   }else{
+    const symbol=id===16?'THR +':id===32?'THR −':s.braking?'BRAKING':'BRAKE';
+    if(hh>42&&ww>68){
+     label(symbol,x+ww/2,y+hh*.33+dip,13,tint,'center',ww-8);
+     label(id===16?'W':id===32?'S':'SPACE',x+ww/2,y+hh*.71+dip,10,active?tint:zinc,'center',ww-6)
+    }else label(face,x+ww/2,y+hh/2+dip-1,small?12:14,tint,'center',ww-6)
+   }
    buttons.push(['key'+id,help,x,y,ww,hh])
   };
   const rowH=(D-gap)/2,col=(steer-gap*2)/3;
@@ -254,13 +261,13 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
   key(1,'Bank left','←',r,Y+rowH+gap,col,rowH);
   key(8,'Nose up','↓',r+col+gap,Y+rowH+gap,col,rowH);
   key(2,'Bank right','→',r+2*(col+gap),Y+rowH+gap,col,rowH);
-  if(!small){
+  if(rowH>=42&&col>=40){
    label('BANK',r+col*.48,Y+rowH*.36,10,'#c3cdd6','center',col-4);
    label(Math.round(s.bank)+'°',r+col*.48,Y+rowH*.66,13,ice,'center',col-4);
    label('PITCH',r+steer-col*.48,Y+rowH*.36,10,'#c3cdd6','center',col-4);
    label((s.touch?0:2.2+5*s.stick).toFixed(1)+'°',r+steer-col*.48,Y+rowH*.66,13,ice,'center',col-4)
   }
-  const railH=Math.min(48,D*.30),ky=Y+railH+gap,kh=(D-railH-2*gap)/2,low=ky+kh+gap;
+  const railH=Math.min(46,D*.27),ky=Y+railH+gap,kh=(D-railH-2*gap)/2,low=ky+kh+gap;
   rect(powX,Y,powW,railH,6,'#05090d','#2c343e');
   const barX=powX+7,barW=powW-14;
   if(!upper)label('PWR '+Math.round(s.thrust)+'%',powX+powW*.5,Y+railH*.31,Math.min(11,railH*.4),aqua,'center',powW-6);
@@ -274,7 +281,7 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
   buttons.push(['thrust','Drag to adjust thrust',powX,Y,powW,railH]);
   key(32,'Decrease thrust (S)',small?'−':'S  −',powX,ky,(powW-gap)/2,kh);
   key(16,'Increase thrust (W)',small?'+':'W  +',powX+(powW+gap)/2,ky,(powW-gap)/2,kh);
-  key(64,'Wheel brake (Space)',small?'BRAKE':s.braking?'BRAKING':'BRAKE  ·  SPACE',powX,low,powW,kh,true);
+  key(64,'Wheel brake (Space)',s.braking?'BRAKING':small?'BRAKE':'BRAKE  ·  SPACE',powX,low,powW,kh,true);
  }
  return buttons
 }

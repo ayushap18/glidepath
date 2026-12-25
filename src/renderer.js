@@ -71,7 +71,7 @@ function initFlightGPU(gl,a){
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
- const showcase=gl.getUniformLocation(program,'showcase');
+ const showcase=gl.getUniformLocation(program,'showcase'),sideCamera=gl.getUniformLocation(program,'sideCamera');
  const pass=gl.getUniformLocation(program,'pass'),u=gl.getUniformLocation(program,'U[0]');
  const meshes=flightWorld(a).map(data=>{
   const vao=gl.createVertexArray(),buffer=gl.createBuffer();
@@ -119,6 +119,7 @@ function initFlightGPU(gl,a){
    gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
    const camera=flightLens(a,s,mode,w,h,zoom,orbit);
    gl.uniform1i(showcase,mode===5?1:0);
+   gl.uniform1i(sideCamera,mode===3||mode===4?1:0);
    gl.uniform4fv(u,camera);
    for(const i of flightPasses(s,mode,guide)){
     const mesh=meshes[i===7?5:i===8?7:i],points=i===3||i===6;

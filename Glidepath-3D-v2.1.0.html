@@ -261,32 +261,7 @@ input,select,.secondary,.routeBar button,.waypoints button,#modeBrief{background
 .flight .gateBox{color:var(--teal)}
 #cue:not(:empty){color:#ffd69b}
 
-/* Full-frame replay, layered above the original results dialog. */
-dialog.movie{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:none;border-radius:0;background:#050609;color:#fff;overflow:hidden;animation:none}
-.movie canvas{position:absolute;inset:0;width:100%;height:100%}
-.movie header,.movie footer{position:absolute;left:0;right:0;padding:clamp(18px,3vw,46px);pointer-events:none}
-.movie header{top:0;display:flex;justify-content:space-between;align-items:flex-start;background:linear-gradient(#03070be0,transparent);padding-bottom:9vh}
-.movie footer{bottom:0;background:linear-gradient(transparent,#03070beb 68%);padding-top:10vh}
-.movie h2{font:600 clamp(18px,2.2vw,32px) Geist;letter-spacing:-.03em;margin-top:6px}
-.movie h2 span{font:500 .61em Mono;color:#e1e6ec}
-.movie small,.filmInfo b{font:600 12px Mono;color:var(--teal);letter-spacing:.12em;text-transform:uppercase}
-.movie :is(button,select,input){pointer-events:auto;cursor:pointer}
-.movie button,.movie select{border:1px solid #ffffff3a;border-radius:9px;height:42px;min-height:0;width:auto;background:#11151cdc;font:550 14px Geist;margin:0;padding:0 14px}
-.movie button:hover,.movie select:hover{background:#343940}
-.movie #filmPlay{background:var(--teal);color:#031611;min-width:85px}
-.filmInfo,.filmTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:500 14px Mono}
-.filmInfo{justify-content:space-between;text-shadow:0 1px 6px black}
-.filmTools time{margin-left:auto}
-.filmTrack{position:relative;margin:10px 0}
-.filmTrack input{position:relative;width:100%;height:24px;accent-color:var(--teal);background:none;padding:0;margin:0;border:0;vertical-align:middle}
-.filmTrack i{position:absolute;top:0;height:24px;width:3px;background:var(--orange)}
-@media(max-width:650px),(max-height:480px){
- .movie header,.movie footer{padding:14px}
- .movie button,.movie select,.movie #filmPlay{font-size:12px;padding:0 7px;height:36px;min-width:0}
- .filmTools,.filmInfo,.movie small,.filmInfo b{font-size:11px;gap:6px}
- .movie h2 span{display:block;margin-top:4px}
- .filmTrack{margin:4px 0}
-}
+
 
 .fleetCard{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border-radius:9px;border:1px solid #ffffff22;background:#ffffff20;overflow:hidden;margin:10px 0 14px}
 .fleetCard span{padding:10px 12px;font:500 10px Mono;text-transform:uppercase;letter-spacing:.06em;color:#bcc9d3;background:#101317}
@@ -521,6 +496,188 @@ dialog.movie{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh
 }
 @media(min-width:966px){
  .flight .watchFlight{position:absolute;left:50%;transform:translateX(-50%)}
+}
+
+/* Post-flight instruments */
+dialog.flightReport,dialog.debrief{--edge:#ffffff1e;--pad:clamp(16px,2.2vw,28px);width:850px;max-height:94dvh;border-radius:18px;background:#090a0c;border-color:#363a40}
+.flightReport::backdrop,.debrief::backdrop{background:#010205ba;backdrop-filter:blur(10px)}
+:is(.flightReport,.debrief) .modalHead{border-top:0;background:#101115;padding:10px var(--pad);border-color:var(--edge)}
+:is(.flightReport,.debrief) .body{padding:0 var(--pad) 16px}
+.flightReport h2,.reportRoute,.reportRoute strong,.reportLabel,.scoreRowFlight>div:first-child,.reportTools,.reportExit,.traceLegend,.movie header,.filmInfo,.filmTools,.filmSelect,.transport,.movie small{display:flex;align-items:center;gap:10px}
+.flightReport h2 svg,.scoreRowFlight svg,.flightReport .reward{color:var(--teal)}
+.flightReport h2.unsuccessful svg,.reportRoute svg,.reportDetails .reportLabel svg,.reportWatch button:first-child svg,.movie small{color:var(--orange)}
+.reportRoute{font:500 13px Mono,monospace;color:#bac2cb;gap:16px;margin:16px 0}
+.reportRoute strong{font:610 18px Geist,sans-serif;color:white;letter-spacing:-.025em}
+.reportRoute span:last-child{margin-left:auto}
+.scoreGrid,.reportDetails,.reportWatch,.analysisGrid,.charts,.flightMetrics{display:grid;gap:12px}
+.scoreGrid,.reportDetails>section,.analysisGrid{background:#111317;border:1px solid var(--edge);border-radius:13px;padding:16px}
+.scoreGrid{grid-template-columns:29% 1fr;align-items:center;gap:24px;background:radial-gradient(ellipse at 10% 5%,#28201d,transparent 58%),linear-gradient(130deg,#121315,#0e1013)}
+.scoreDial{color:var(--orange);position:relative;display:grid;place-items:center;width:min(100%,200px);margin:auto}
+.scoreDial svg{width:100%;fill:none}
+.sweep{stroke-dasharray:var(--earned) 100;filter:drop-shadow(0 0 6px #ff682645)}
+.scoreDial div{position:absolute;display:grid;text-align:center;gap:3px;color:white}
+.scoreDial strong{font-size:clamp(40px,6vw,58px);line-height:1.1;letter-spacing:-.065em}
+.scoreDial span,.scoreDial small,.reportLabel{font:550 11px Mono,monospace;letter-spacing:.075em;text-transform:uppercase;color:#afbac6}
+.scoreDial span{font-size:13px;letter-spacing:0}
+.reportLabel span{margin-left:auto;color:#a4a9b1}
+.scoreRowFlight{margin-top:13px}
+.scoreRowFlight>div:first-child{font-size:14px;gap:8px}
+.scoreRowFlight strong{font-weight:540}
+.scoreRowFlight span,.scoreRowFlight b{font:550 13px Mono,monospace;text-align:right}
+.scoreRowFlight span{color:#bdc8d4;margin-left:auto}
+.scoreRowFlight b{width:98px;color:var(--teal);font-size:15px}
+.scoreRowFlight small{color:#a2abb7;font-weight:450}
+.scoreRail{height:4px;border-radius:10px;overflow:hidden;background:#30343b;margin-top:7px}
+.scoreRail i{height:100%;display:block;background:linear-gradient(90deg,#3ca69a,var(--teal));border-radius:inherit;transform-origin:left}
+.reportDetails,.reportWatch,.analysisGrid,.charts{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
+.reportDetails>section{padding:13px 16px}
+.reportDetails p,.debrief .advice{margin:9px 0 0;color:#d8dde3;font-size:14px;line-height:1.45}
+.reportDetails section>svg{width:100%;display:block;max-height:72px}
+.traceLegend{font-size:11px;justify-content:center;flex-wrap:wrap;gap:4px 12px}
+.reportWatch button,.reportExit button,.reportTools button{min-height:44px;font-size:14px;border-radius:9px}
+.reportWatch button{border:1px solid #454852;background:#171a1f}
+.reportWatch button:first-child{background:#261a14;border-color:#86492e}
+.reportWatch button:hover,.reportTools button:hover{background:#292b33;color:white;border-color:#ef986d}
+.reportTools{justify-content:center;flex-wrap:wrap;gap:0 20px}
+.reportTools button{color:#d5dce3;font-size:13px;padding:0 10px;min-height:38px}
+.flightStatus{text-align:center;padding:10px 0}
+.flightStatus p,.flightStatus .reward{font-size:13px;margin:0;line-height:1.6}
+.flightStatus .reward{padding:0;background:none;border:none}
+.flightStatus .reward div{display:inline-flex;margin-left:12px}
+#verification button{color:var(--orange);text-decoration:underline}
+.reportExit{background:#090a0c;justify-content:space-between;padding-top:12px;border-top:1px solid var(--edge)}
+.reportExit .primary{min-width:154px}
+.analysisGrid{align-items:center;margin:0 0 16px}
+.flightMetrics{grid-template-columns:repeat(3,1fr);font-size:12px;color:#a9b4c0}
+.flightMetrics b{display:block;font:550 13px Mono,monospace;color:white;margin-top:3px}
+.debrief .places{margin-top:16px}
+.debrief .note{font-size:13px;margin-top:6px}
+.debrief .charts{gap:9px;margin-top:4px}
+.debrief .trace{margin:0;background:#101318;border-color:var(--edge)}
+.debrief .trace header{font-size:13px;gap:4px}
+.debrief .trace output{font-size:12px}
+.debrief input[type=range]{accent-color:var(--orange)}
+@media(prefers-reduced-motion:no-preference){
+ .sweep{animation:scoreSweep .95s ease-out}
+ .scoreRail i{animation:fillRail .7s ease-out backwards;animation-delay:calc(var(--order)*80ms)}
+ .reportDetails,.reportWatch,.movie .filmDeck{animation:arrival .4s ease-out backwards}
+}
+@keyframes scoreSweep{from{stroke-dasharray:0 100}}
+@keyframes fillRail{from{transform:scaleX(0)}}
+@media(max-width:700px){
+ .scoreGrid{grid-template-columns:1fr;gap:8px;padding:12px}
+ .scoreDial{width:124px}.scoreDial strong{font-size:32px}.scoreDial small,.scoreDial span{font-size:9px}
+ .reportRoute{gap:6px 10px;flex-wrap:wrap;font-size:11px;margin:12px 0}
+ .reportRoute strong{font-size:16px}.reportRoute span:last-child{margin-left:0}
+ .reportDetails,.analysisGrid,.charts{grid-template-columns:1fr}
+ .reportDetails section>svg{max-height:56px}
+ .reportDetails>section{padding:10px 12px}
+ .reportLabel,.traceLegend{font-size:10px}
+ .scoreRowFlight{margin-top:10px}
+ .scoreRowFlight>div:first-child,.scoreRowFlight span,.scoreRowFlight b{font-size:12px;gap:4px}
+ .scoreRowFlight b{width:74px;white-space:nowrap}.scoreRowFlight svg{display:none}
+ .reportWatch button,.reportExit button{font-size:13px;gap:6px}
+ .reportWatch,.reportDetails{gap:8px}
+ .reportTools{gap:4px}
+ .reportExit .primary{min-width:124px;padding-inline:10px}
+ .flightReport .body{display:flex;flex-direction:column}
+ .reportWatch{order:1}.reportDetails{order:2}.flightStatus{order:3}.reportTools{order:4}.reportExit{order:5}
+ .flightReport h2{font-size:21px}
+}
+@media(max-width:400px){
+ dialog.flightReport,dialog.debrief{--pad:10px}
+ .reportWatch button,.scoreRowFlight>div:first-child,.scoreRowFlight span{font-size:11px}
+ .scoreRowFlight b{width:66px;white-space:nowrap;font-size:11px;flex-shrink:0;margin-left:6px}
+ .scoreRowFlight small{font-size:10px}
+ .flightReport .modalHead{padding-block:5px}
+ .flightReport .reportRoute{margin:9px 0}
+ .flightReport .flightStatus{padding:6px 0}
+ .reportWatch svg{display:none}
+ .reportRoute{font-size:10px}
+ .scoreDial{width:106px}.scoreDial strong{font-size:27px}
+ .reportDetails p{font-size:13px}
+ .flightMetrics b{font-size:11px}
+}
+/* Replay transport */
+dialog.movie{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:none;border-radius:0;background:#050609;color:white;overflow:hidden;--inset:clamp(14px,3vw,55px)}
+.movie canvas{position:absolute;inset:0;width:100%;height:100%}
+.movie header,.movie footer{position:absolute;inset-inline:0;padding:var(--inset)}
+.movie header{top:0;align-items:flex-start;justify-content:space-between;padding-bottom:8vh;background:linear-gradient(#020308ed,transparent)}
+.movie small{font:600 12px Mono,monospace;letter-spacing:.09em;text-transform:uppercase}
+.movie h2{font-size:clamp(22px,2.4vw,36px);margin-top:5px}
+.movie h2 span{font:500 .58em Mono,monospace;color:#e3e8ef;margin-left:8px}
+.movie footer{bottom:0;background:linear-gradient(transparent,#020408c9 54%);padding-top:7vh}
+.movie :is(button,select,input){cursor:pointer}
+.movie button,.filmSelect label{background:#16191eee;border:1px solid #ffffff27;border-radius:9px;color:#fff;min-height:40px;padding:0 13px;font-size:14px;gap:7px;display:flex;align-items:center}
+.movie button:hover,.filmSelect label:hover{border-color:var(--orange)}
+.movie #filmExit{width:42px;height:42px;border-radius:50%}
+.filmDeck{max-width:1210px;margin:auto;border:1px solid #ffffff2b;background:#0a0c10ef;padding:10px 20px 16px;border-radius:16px;backdrop-filter:blur(18px)}
+.filmInfo{margin:0 auto 16px;max-width:1210px;text-shadow:0 1px 5px #000;justify-content:space-between}
+#phase{display:block;font-size:clamp(21px,2vw,34px);font-weight:570;letter-spacing:-.04em}
+.filmData{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,2.8vw,46px)}
+.filmData small{color:#dae1eb;font-size:11px}
+.filmData output,.transport time{font:550 15px Mono,monospace;display:block;margin-top:5px}
+.filmData output{color:var(--teal)}
+.filmTools{justify-content:space-between}
+.transport time{margin:0 0 0 6px;color:#dee4ec;font-size:13px}
+#filmPlay{color:black;background:var(--orange);min-width:46px}
+#filmJump{color:#ffaf86;background:#241913;border-color:#80482f}
+.filmSelect label{margin:0;position:relative;padding:0;flex-direction:row;align-items:center}
+.filmSelect svg{position:absolute;left:11px;pointer-events:none;color:#ced6dc}
+.filmSelect select{appearance:auto;min-height:38px;border:0;background:transparent;color:white;font-size:14px;width:auto;padding:0 7px 0 33px}
+.filmTrack{position:relative;margin:0 8px 9px;height:27px}
+.filmTrack input{position:absolute;top:0;left:-8px;width:calc(100% + 16px);height:27px;margin:0;border:0;padding:0;appearance:none;background:none;accent-color:var(--orange)}
+.filmTrack input::-webkit-slider-runnable-track{height:4px;border-radius:6px;background:linear-gradient(to right,var(--orange) var(--played),#404550 var(--played))}
+.filmTrack input::-webkit-slider-thumb{appearance:none;background:white;width:16px;height:16px;border-radius:50%;margin-top:-6px;box-shadow:0 0 0 3px #fff2}
+.movie .pin{position:absolute;top:-6px;min-height:16px;width:16px;padding:0;transform:translateX(-50%);background:none;border:0;color:var(--teal)}
+.pin:before{content:'';height:7px;width:7px;transform:rotate(45deg);background:currentColor}
+.movie .pin.contact{color:#ffa870}.movie .pin.missed{color:#ff6650}.movie .pin.brake{color:#bb99ff}
+.pin:hover:before{width:11px;height:11px}
+@media(max-width:830px){
+ .filmDeck{padding:8px 10px 11px}.filmTools,.transport,.filmSelect{gap:5px}
+ .movie button,.filmSelect label,.filmSelect select{min-height:35px;font-size:12px}
+ .movie button{padding:0 8px}.filmSelect svg{display:none}.filmSelect select{padding:0 3px}
+ .transport time{font-size:11px;margin:0}
+}
+@media(max-width:675px){
+ .filmTools{display:grid;grid-template-columns:auto 1fr;gap:9px}
+ .transport{grid-column:1/-1}.transport time{margin-left:auto}
+ .filmSelect{justify-content:flex-end}
+ .filmInfo{align-items:flex-start;flex-direction:column}
+ .filmData{width:100%;gap:6px}.filmData small,.movie small{font-size:10px;letter-spacing:0}
+ .filmData output{font-size:12px}
+ .movie h2 span{display:block;margin:5px 0}
+ #filmJump svg{display:none}
+ .filmSelect select{max-width:27vw;font-size:11px}
+ .filmSelect,.filmSelect label{min-width:0}
+ .filmSelect label{flex:1}.filmSelect select{width:100%}
+}
+@media(max-height:510px){
+ .movie header,.movie footer{padding:8px 12px}
+ .movie h2{font-size:18px}.movie small{font-size:10px}
+ .filmInfo{margin-bottom:4px;flex-direction:row;align-items:center}
+ .filmData{width:auto}.filmData output{font-size:11px;margin-top:1px}
+ .filmDeck{padding:6px 10px}.filmTrack{margin-bottom:0}
+ #phase{font-size:16px}
+}
+.flightReport .modalHead h2:focus{outline:none}
+#panel[aria-label="Flight paused"]{background:#0b0c0e}
+#panel[aria-label="Flight paused"] .body{padding-top:0}
+.pauseControls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pauseControls button{min-height:46px;border-radius:9px;font-size:14px}
+.pauseControls button:not(.primary){background:#171a1f;border:1px solid var(--hair)}
+.pauseControls button:first-child,.pauseControls button:last-child{grid-column:1/-1}
+.pauseControls button:last-child{background:transparent;color:#b6bec9;border:none}
+.pauseControls button:not(.primary):hover{color:var(--orange);border-color:var(--orange)}
+@media(max-width:420px){.pauseControls button{font-size:12px;gap:6px}}
+@media(max-width:675px) and (max-height:420px) and (orientation:landscape){
+ .filmTools{display:flex;gap:5px}.filmTools time{display:none}
+ .filmSelect{flex:1}.filmSelect select{font-size:10px;padding:0 2px}
+ .movie button,#filmPlay{min-width:0;padding:0 6px}
+ .movie header{padding-bottom:0}
+ .filmInfo{position:fixed;top:63px;left:12px;right:12px}
+ .filmData{width:60%}.filmData small{font-size:9px}
+ .movie h2 span{display:inline}
 }
 </style>
 <!--
@@ -1695,7 +1852,7 @@ const flightFragment=flightHeader+`
 in vec3 world,local,normalV,base;
 flat in int kind;
 out vec4 frag;
-uniform bool showcase;
+uniform bool showcase,sideCamera;
 uniform sampler2D skyMap;
 uniform sampler2D district;
 uniform sampler2D nameplate;
@@ -1724,7 +1881,9 @@ vec3 fog(vec3 col,vec3 v,float d){
 }
 vec3 atmosphere(vec3 v){
  float x=atan(v.x,v.z),y=asin(clamp(v.y,-1.,1.));
- float u=.5+(x+.219*dusk)*.971;
+ // Side cameras span the mirrored wrap of the forward sky atlas.
+ // Project one continuous slice across the entire flyby.
+ float u=sideCamera?.5+.43*sin(x*.6):.5+(x+.219*dusk)*.971;
  float t=clamp(.978-y*2.78,.014,.987);
  vec3 c=textureLod(skyMap,vec2(u,(t+day+2.*night)/3.),0.).rgb;
  vec3 zenith=mix(mix(vec3(.066,.124,.263),vec3(.062,.334,.675),day),vec3(.019,.039,.1),night);
@@ -2116,7 +2275,7 @@ function initFlightGPU(gl,a){
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
- const showcase=gl.getUniformLocation(program,'showcase');
+ const showcase=gl.getUniformLocation(program,'showcase'),sideCamera=gl.getUniformLocation(program,'sideCamera');
  const pass=gl.getUniformLocation(program,'pass'),u=gl.getUniformLocation(program,'U[0]');
  const meshes=flightWorld(a).map(data=>{
   const vao=gl.createVertexArray(),buffer=gl.createBuffer();
@@ -2164,6 +2323,7 @@ function initFlightGPU(gl,a){
    gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
    const camera=flightLens(a,s,mode,w,h,zoom,orbit);
    gl.uniform1i(showcase,mode===5?1:0);
+   gl.uniform1i(sideCamera,mode===3||mode===4?1:0);
    gl.uniform4fv(u,camera);
    for(const i of flightPasses(s,mode,guide)){
     const mesh=meshes[i===7?5:i===8?7:i],points=i===3||i===6;
@@ -2403,7 +2563,7 @@ function filmFrames(film){
  if(film.rules!==RULES)throw Error('This flight used an earlier physics version.');
  const {airport:a,controls}=film,s=initial(a);
  if(a.mode&&a.distance){s.z=-a.distance;s.h=pathHeight(s.z)+8}
- const frames=[{...s}];
+ const frames=[{...s,gates:[]}];
  let touch=-1;
  for(const [mask,count] of controls){
   if(!Number.isInteger(mask)||mask<0||mask>127||!Number.isInteger(count)||count<1||frames.length+count>flightLimit(a)*HZ+1)throw Error('Invalid recording.');
@@ -2411,7 +2571,7 @@ function filmFrames(film){
    if(s.end)throw Error('Recording does not match the flight.');
    step(s,mask,a);
    if(s.touch&&touch<0)touch=s.t;
-   frames.push({...s})
+   frames.push({...s,gates:s.gates.slice()})
   }
  }
  if(!s.end||film.end!==s.end||film.points!==s.points)throw Error('Recording does not match the flight.');
@@ -2422,8 +2582,7 @@ function sampleFilm(frames,tick){
  for(const k of ['t','x','z','h','v','gs','vs','yaw','bank','stick','thrust','dx','wind'])s[k]+=(b[k]-a[k])*(tick-n);
  return s
 }
-function showcase(){
- const a={...international.find(x=>x.iata==='HKG'),mode:'free',day:istDay(),light:'Dusk'};
+function showcase(a={...international.find(x=>x.iata==='HKG'),mode:'free',day:istDay(),light:'Dusk'}){
  const s=initial(a),controls=[];
  while(!s.end){
   const k=coach(s,a);
@@ -2432,33 +2591,68 @@ function showcase(){
  }
  return {airport:a,controls,rules:RULES,points:s.points,end:s.end,demo:true}
 }
+function replayEvents(frames,touch){
+ const events=[];
+ for(let i=1;i<frames.length;i++){
+  const now=frames[i],prev=frames[i-1];
+  if(now.gates.length>prev.gates.length)events.push([i,'Gate '+now.gates.length,now.gates.at(-1).ok?'passed':'missed']);
+  if(i===touch)events.push([i,'Touchdown','contact']);
+  if(now.braking&&!prev.braking&&!events.some(e=>e[2]==='brake'))events.push([i,'Brakes','brake'])
+ }
+ return events
+}
 function cinema(film,startTick){
  const {frames,touch}=filmFrames(film),a=film.airport,last=frames.length-1;
- const marker=touch<0?last:touch,scene=makeScene(a);
+ const marker=touch<0?last:touch,scene=makeScene(a),events=replayEvents(frames,touch);
  const movie=document.createElement('dialog');
  movie.className='movie';movie.setAttribute('aria-label','Cinematic flight replay');
- movie.innerHTML='<canvas aria-label="Flight playback"></canvas><header><div><small>GLIDEPATH &nbsp; / &nbsp; '+(film.demo?'INSTRUCTOR DEMO':'FLIGHT REPLAY')+'</small><h2>'+esc(a.city)+' <span> / '+aircraftFor(a).code+' · '+esc(a.icao)+' · RWY '+esc(a.runway)+'</span></h2></div><button id="filmExit">Close ✕</button></header>'+
- '<footer><div class="filmInfo"><b></b><output></output></div><div class="filmTrack"><i></i><input type="range" aria-label="Replay timeline" min="0" max="'+last+'" step="1"></div><div class="filmTools"><button id="filmPlay">Pause</button><button id="filmJump">'+(touch<0?'Final seconds':'Touchdown')+'</button><select aria-label="Camera" id="filmCam"><option value="auto">Director</option><option value="3">Tracking</option><option value="4">Runway</option><option value="0">Chase</option><option value="1">Centreline</option><option value="2">Cockpit</option></select><select aria-label="Playback speed" id="filmRate"><option value="auto">Auto speed</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><time></time></div></footer>';
+ const stamp=n=>Math.floor(n/HZ/60)+':'+pad(Math.floor(n/HZ)%60);
+ const skip=(id,glyph,label)=>`<button id="${id}" aria-label="${label}" title="${label}">${icon(glyph,18)}5s</button>`;
+ movie.innerHTML=`<canvas aria-label="Flight playback"></canvas>
+ <header><div><small>${icon('Plane',17)} Glidepath / ${film.demo?'Instructor demo':'Flight replay'}</small>
+ <h2>${esc(a.city)} <span>${aircraftFor(a).code} · ${esc(a.icao)} · RWY ${esc(a.runway)}</span></h2></div>
+ <button id="filmExit" aria-label="Close replay">${icon('X',19)}</button></header>
+ <footer><div class="filmInfo"><div><small id="shot"></small><b id="phase"></b></div>
+ <div class="filmData">${['speed','height','rate','offset'].map(k=>'<div id="film-'+k+'"><small></small><output></output></div>').join('')}</div></div>
+ <div class="filmDeck"><div class="filmTrack">
+ <input type="range" aria-label="Replay timeline" min="0" max="${last}" step="1">
+ ${events.map(([t,name,kind])=>`<button class="pin ${kind}" data-tick="${t}" style="left:${100*t/last}%" title="${name} · ${stamp(t)}" aria-label="Inspect ${name} at ${stamp(t)}"></button>`).join('')}
+ </div>
+ <div class="filmTools">
+ <div class="transport">${skip('filmBack','ChevronLeft','Back five seconds')}<button id="filmPlay"></button>${skip('filmForward','ChevronRight','Forward five seconds')}<time></time></div>
+ <button id="filmJump">${icon('PlaneLanding',17)}${touch<0?'Final seconds':'Touchdown'}</button>
+ <div class="filmSelect"><label>${icon('Camera',16)}<select aria-label="Camera" id="filmCam"><option value="auto">Director</option><option value="3">Tracking</option><option value="4">Runway</option><option value="0">Chase</option><option value="1">Centreline</option><option value="2">Cockpit</option></select></label>
+ <label>${icon('Gauge',16)}<select aria-label="Playback speed" id="filmRate"><option value="auto">Auto speed</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>
+ </div></div></footer>`;
  document.body.append(movie);movie.showModal();
  const el=q=>movie.querySelector(q),bar=el('input'),play=el('#filmPlay'),cam=el('#filmCam'),rate=el('#filmRate');
- el('i').style.left=marker/last*100+'%';
- let tick=startTick??Math.max(0,marker-9*HZ),playing=true,handle=0,previous=performance.now();
- const stamp=n=>Math.floor(n/HZ/60)+':'+pad(Math.floor(n/HZ)%60);
+ let tick=bound(startTick??marker-9*HZ,0,last),playing=true,handle=0,previous=performance.now();
+ const put=(selector,value)=>{const n=el(selector);if(n.textContent!==value)n.textContent=value};
+ function metric(id,name,value){
+  put('#film-'+id+' small',name);put('#film-'+id+' output',value)
+ }
  function draw(){
   const s=sampleFilm(frames,tick),d=(tick-marker)/HZ;
   s.focusZ=frames[marker].z;
   const mode=cam.value==='auto'?(d< -5?0:d< -1.6?3:d<1.4?4:d<6?3:0):Number(cam.value);
   const angle=mode===3?.62*Math.sin(d*.42):.32*Math.sin(d*.29);
   scene(el('canvas'),s,mode,false,mode===0?.81:1,angle);
-  if(!scene.accelerated()){
-   for(const option of cam.options)if(['3','4'].includes(option.value))option.disabled=true;
-   cam.options[0].text='Director · Lite'
-  }
+  const lite=!scene.accelerated();
+  if(lite)for(const opt of cam.options)if(['3','4'].includes(opt.value))opt.disabled=true;
   bar.value=tick;
-  el('time').textContent=stamp(tick)+' / '+stamp(last);
-  el('b').textContent=tick>=last?film.end:s.touch?(d<1.4?'Touchdown':'Rollout'):d> -1.6&&touch>=0?'Flare':'Final approach';
-  el('output').textContent=Math.round(s.v)+' kt  ·  '+(s.touch?s.touch.sink+' fpm at contact':Math.round(s.h*3.28084)+' ft')+'  ·  '+Math.abs(s.x).toFixed(1)+' m '+(s.x<0?'L':'R');
-  play.textContent=playing?'Pause':tick>=last?'Restart':'Play'
+  bar.style.setProperty('--played',100*tick/last+'%');
+  put('time',stamp(tick)+' / '+stamp(last));
+  put('#shot',lite&&mode>2?'Chase · Lite':['Chase','Centreline','Cockpit','Tracking','Runway'][mode]);
+  put('#phase',tick>=last?film.end:s.touch?(d<1.4?'Touchdown':s.braking?'Braking':'Rollout'):s.h<=aircraftFor(a).flare+.55?'Flare':'Final approach');
+  metric('speed',s.touch?'Ground speed':'Airspeed',Math.round(s.v)+' kt');
+  metric('height',s.touch?'To target':'Altitude',s.touch?Math.round(target(a)-s.z)+' m':Math.round(s.h/.3048)+' ft');
+  metric('rate',s.touch?'Touchdown':'Vert speed',(s.touch?s.touch.sink:Math.round(s.vs*196.85))+' fpm');
+  metric('offset','Offset',lateral(s.x));
+  const title=playing?'Pause':tick>=last?'Restart':'Play';
+  if(play.title!==title){
+   play.title=title;play.setAttribute('aria-label',title);
+   play.innerHTML=icon(playing?'Pause':tick>=last?'RotateCcw':'Play',19)
+  }
  }
  function animateFilm(now){
   const d=(tick-marker)/HZ;
@@ -2468,18 +2662,27 @@ function cinema(film,startTick){
   if(playing)handle=requestAnimationFrame(animateFilm)
  }
  function seek(t,run){
-  cancelAnimationFrame(handle);tick=bound(t,0,last);playing=run;previous=performance.now();draw();
-  if(run)handle=requestAnimationFrame(animateFilm)
+  cancelAnimationFrame(handle);tick=bound(t,0,last);playing=run&&tick<last;previous=performance.now();draw();
+  if(playing)handle=requestAnimationFrame(animateFilm)
  }
  play.onclick=()=>seek(tick>=last?0:tick,!playing);
  el('#filmJump').onclick=()=>seek(touch<0?last-4*HZ:marker-1.5*HZ,true);
+ el('#filmBack').onclick=()=>seek(tick-5*HZ,playing);
+ el('#filmForward').onclick=()=>seek(tick+5*HZ,playing);
+ for(const pin of movie.querySelectorAll('[data-tick]'))pin.onclick=()=>seek(+pin.dataset.tick,false);
  bar.oninput=()=>seek(+bar.value,false);cam.onchange=draw;
  el('#filmExit').onclick=()=>movie.close();
- movie.onclose=()=>{cancelAnimationFrame(handle);scene.release();movie.remove()};
+ const onResize=()=>{if(!playing)draw()};
+ window.addEventListener('resize',onResize);
+ movie.onclose=()=>{cancelAnimationFrame(handle);window.removeEventListener('resize',onResize);scene.release();movie.remove()};
  movie.onkeydown=e=>{
+  if(e.target.tagName==='SELECT')return;
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();play.click()}
+  if(e.target!==bar&&['ArrowLeft','ArrowRight'].includes(e.code)){
+   e.preventDefault();seek(tick+(e.code==='ArrowLeft'?-5:5)*HZ,playing)
+  }
  };
- seek(tick,true)
+ seek(tick,true);play.focus({preventScroll:true})
 }
 
 // Career flights never request ranked tickets. Awards are local to the pilot's browser.
@@ -2609,11 +2812,12 @@ function careerDesk(section='licences'){
 // Only derive telemetry from a matching replay; no flight session or score is written.
 function analyseFlight(film){
  const {frames,touch}=filmFrames(film),a=film.airport,s=frames.at(-1),td=s.touch;
- const airEnd=touch<0?frames.length-1:touch-1;
+ const airEnd=touch<0?frames.length-1:touch;
  const at=touch<0?null:frames[touch],brake=touch<0?-1:frames.findIndex(f=>f.braking);
  const ref=aircraftFor(a).ref,notes=[];
  const average=(values)=>values.reduce((acc,n)=>acc+n,0)/Math.max(1,values.length);
- const final=frames.slice(Math.max(0,airEnd-8*HZ),airEnd+1);
+ const sampleEnd=touch<0?frames.length:touch;
+ const final=frames.slice(Math.max(0,sampleEnd-8*HZ),sampleEnd);
  const path=average(final.map(f=>f.h-pathHeight(f.z))),speed=average(final.map(f=>f.v))-ref;
  const rate=i=>i===touch?-td.sink:Math.round(frames[i].vs*196.85);
  if(!td)notes.push('No touchdown recorded. '+s.end+' ended this run before wheel contact.');
@@ -2628,6 +2832,11 @@ function analyseFlight(film){
   if(s.end==='Parked'&&s.z<target(a)-25)notes.push('You stopped short. Coast longer before applying the brakes.');
  }
  if(brake>=0&&brake-touch>3*HZ&&faultOf(a)==='brakes')notes.push('Reduced braking was active. Check how much runway elapsed before your first brake input.');
+ if(!notes.length&&s.end==='Parked'){
+  const worst=s.gates.reduce((j,g,i)=>g.accuracy<s.gates[j].accuracy?i:j,0);
+  if(s.gates[worst]?.accuracy<.96)notes.push('Gate '+(worst+1)+' had the largest approach error. Centre the aircraft earlier and hold the glide path through the gate.');
+  if(s.parts[1]<300)notes.push('Touchdown at '+td.sink+' fpm cost '+(300-s.parts[1])+' points. Ease into the flare near '+Math.round(aircraftFor(a).flare/.3048)+' ft for a softer landing.')
+ }
  if(!notes.length)notes.push(s.end==='Parked'?'Stable finish. Keep the same speed and flare timing on your next approach.':'Review the final seconds around '+s.end.toLowerCase()+' and check the runway limits.');
  return {a,frames,touch,td,at,brake,airEnd,rate,ref,notes,stats:stats(s,a),end:s}
 }
@@ -2643,7 +2852,8 @@ function approachChart(d,key,title,unit,actual,goal){
  return {html:'<article class="trace" id="'+key+'"><header><b>'+title+'</b><output></output></header>'+svg+'</article>',
  update(root,i){
   const chart=root.querySelector('#'+key);
-  chart.querySelector('output').textContent=Math.round(vals[i])+' / '+Math.round(refs[i])+' '+unit;
+  const fmt=n=>unit==='m'?n.toFixed(1):Math.round(n);
+  chart.querySelector('output').textContent=fmt(vals[i])+' / '+fmt(refs[i])+' '+unit;
   chart.querySelector('[data-marker]').setAttribute('transform','translate('+x(i)+' 0)');
   chart.querySelector('[data-dot]').setAttribute('cx',x(i));chart.querySelector('[data-dot]').setAttribute('cy',y(vals[i]))
  }}
@@ -2652,32 +2862,38 @@ function runwayDiagram(d){
  const {a,td,brake,frames,end}=d;
  const x=z=>bound(45+510*z/a.length,12,588),y=u=>bound(54+62*u/a.width,9,99);
  const mark=(z,u,color)=>'<circle cx="'+x(z)+'" cy="'+y(u)+'" r="6" stroke="#070c0d" stroke-width="2" fill="'+color+'"/>';
- return '<svg role="img" aria-label="Runway plan, threshold on left" viewBox="0 0 600 112"><rect x="45" y="23" width="510" height="62" fill="#2c353a" stroke="#95a2aa"/><path d="M46 54H555" stroke="#eee" stroke-width="2" stroke-dasharray="14 8"/>'+
+ return '<svg role="img" aria-label="Runway plan, threshold on left" viewBox="0 0 600 112"><rect x="45" y="23" width="510" height="62" rx="2" fill="#262c32" stroke="#95a2aa"/><path stroke="#e7edf4" stroke-width="3" stroke-dasharray="2 2" d="M54 27v54M60 27v54M540 27v54M546 27v54"/><path stroke="#dce9ff" opacity=".7" stroke-width="4" d="M80 36h22M80 72h22M498 36h22M498 72h22"/><path d="M46 54H555" stroke="#eee" stroke-width="2" stroke-dasharray="14 8"/>'+
  '<path d="M'+x(target(a))+' 18v72" stroke="#ffa158" stroke-width="3"/>'+
  (td?'<polyline fill="none" stroke="#77e6c6" stroke-width="2" points="'+frames.slice(d.touch).map(f=>x(f.z).toFixed(1)+','+y(f.x).toFixed(1)).join(' ')+'"/>'+mark(td.z,td.offset,'#72ebce'):'')+
  (brake<0?'':mark(frames[brake].z,frames[brake].x,'#b4a2ff'))+(end.end==='Parked'?mark(end.z,end.x,'white'):'')+'</svg>'
+}
+function traceKey(d){
+ return '<div class="traceLegend">'+[d.td&&'● Contact',d.brake>=0&&'<span>● Brakes</span>','<em>│ Target</em>',d.end.end==='Parked'&&'<strong>● Stop</strong>'].filter(Boolean).join(' ')+'</div>'
 }
 function landingAnalysis(film){
  const d=analyseFlight(film),{frames,airEnd,touch,td,brake,a,end,stats:r}=d;
  const charts=[
   approachChart(d,'altTrace','Glide path','ft',f=>f.h/.3048,f=>pathHeight(f.z)/.3048),
-  approachChart(d,'speedTrace','Airspeed','kt',f=>f.v,()=>d.ref),
-  approachChart(d,'sinkTrace','Vertical speed','fpm',(_,i)=>d.rate(i),f=>-f.gs*.052408*196.85)
+  approachChart(d,'speedTrace','Airspeed','kt',(f,i)=>i===touch?td.speed:f.v,()=>d.ref),
+  approachChart(d,'sinkTrace','Vertical speed','fpm',(_,i)=>d.rate(i),f=>-f.gs*.052408*196.85),
+  approachChart(d,'locTrace','Lateral offset','m',f=>f.x,()=>0)
  ];
  const metrics=[['Contact',td?Math.round(td.z)+' m':'—'],['Sink',td?td.sink+' fpm':'—'],['Offset',td?lateral(td.offset):'—'],
   ['Brake delay',brake<0?'—':((brake-touch)/HZ).toFixed(1)+' s'],['Ground roll',td?Math.round(end.z-td.z)+' m':'—'],
-  ['Stop error',r.stop==null?'—':Math.abs(r.stop)+' m '+(r.stop<0?'short':'long')]];
+  ['Stop error',stopLabel(r.stop)]];
  const root=document.createElement('dialog');
  root.className='wide debrief';root.setAttribute('aria-label','Landing analysis');
- root.innerHTML='<div class="modalHead"><h2>Landing analysis</h2><button class="round" aria-label="Close analysis">✕</button></div><section class="body">'+
- '<div class="service"><small>'+(film.demo?'DEMO':esc(modeTitle(a.mode)))+' · '+esc(a.icao)+' / '+esc(a.runway)+' · '+aircraftFor(a).code+'</small><div class="places"><strong>'+esc(a.city)+'</strong><b>'+esc(end.end)+' · '+r.points+' pts</b></div>'+
- runwayDiagram(d)+'<div class="traceLegend">● Contact &nbsp; <span>● Brakes</span> &nbsp; <em>│ Target</em> &nbsp; <strong>● Stop</strong></div>'+
- '<div class="serviceStats">'+metrics.map(([k,v])=>'<span>'+k+'<b>'+v+'</b></span>').join('')+'</div></div>'+
- '<h3>Instructor notes</h3>'+d.notes.map(s=>'<p class="advice">'+esc(s)+'</p>').join('')+
- '<div id="comparison"></div><div class="places"><b>Approach telemetry</b><output id="elapsed"></output></div>'+
- '<p class="note">Teal shows your flight. Orange shows the 3° reference and target speed. A flare normally takes you off that line.</p>'+
- '<input type="range" aria-label="Inspect approach time" min="0" max="'+airEnd+'" value="'+airEnd+'" step="1">'+charts.map(c=>c.html).join('')+
- '<button class="primary full" id="watchPoint">Replay from this moment</button></section>';
+ root.innerHTML=`<div class="modalHead"><h2>Landing analysis</h2><button class="round" aria-label="Close analysis">✕</button></div>
+ <section class="body">
+ <div class="reportRoute"><strong>${esc(a.city)}</strong><span>${film.demo?'DEMO':esc(modeTitle(a.mode))} · ${esc(a.icao)} / ${esc(a.runway)} · ${aircraftFor(a).code}</span><span>${esc(end.end)} · ${r.points} pts</span></div>
+ <div class="analysisGrid"><section>${runwayDiagram(d)}${traceKey(d)}</section>
+ <div class="flightMetrics">${metrics.map(([k,v])=>'<span>'+k+'<b>'+v+'</b></span>').join('')}</div></div>
+ <div class="reportLabel">Instructor notes</div>${d.notes.map(s=>'<p class="advice">'+esc(s)+'</p>').join('')}
+ <div id="comparison"></div><div class="places"><b>Approach telemetry</b><output id="elapsed"></output></div>
+ <p class="note">Teal shows your flight. Orange shows the 3° reference, target speed and centreline. Positive offset is right of centre.</p>
+ <input type="range" aria-label="Inspect approach time" min="0" max="${airEnd}" value="${airEnd}" step="1">
+ <div class="charts">${charts.map(c=>c.html).join('')}</div>
+ <button class="primary full" id="watchPoint">Replay from this moment</button></section>`;
  document.body.append(root);
  root.onclose=()=>root.remove();root.querySelector('button').onclick=()=>root.close();
  const bar=root.querySelector('input');
@@ -2696,6 +2912,77 @@ function landingAnalysis(film){
    comparison.textContent=best?'Daily leader · '+best.name+' · '+best.score+' pts · '+best.sink+' fpm · '+Math.abs(best.offset)+' m off centre · '+Math.abs(best.stop)+' m stop error. '+(r.points===best.score?'Score matched.':Math.abs(best.score-r.points)+' pts '+(best.score>r.points?'behind.':'ahead of posted score.')):'No comparable verified landing on this challenge.'
   }).catch(()=>comparison.textContent='Comparison unavailable while offline.')
  }
+}
+
+// Score caps follow the four components returned by the flight engine.
+// A failed approach can still have telemetry, but never earns partial credit.
+function scoreRows(r){
+ const rows=[
+  ['Waypoints','Approach gates',r.gates+' / 3',300],
+  ['PlaneLanding','Touchdown',r.sink==null?'—':r.sink+' fpm',300],
+  ['Crosshair','Centreline',r.offset==null?'—':r.offset===0?'0.0 m':lateral(r.offset),240],
+  ['Flag','Stop accuracy',stopLabel(r.stop),160]
+ ];
+ return rows.map(([symbol,title,metric,cap],i)=>({symbol,title,metric,cap,points:r.end==='Parked'?r.parts[i]:0}))
+}
+function stopLabel(n){
+ return n==null?'—':n===0?'On target':Math.abs(n)+' m '+(n<0?'short':'long')
+}
+function scoreDial(r){
+ const ok=r.end==='Parked';
+ return `<div class="scoreDial" style="--earned:${ok?r.points/10:0}">
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+   <circle cx="100" cy="100" r="93" stroke="#525962" stroke-width="5" stroke-dasharray="1 4.84"/>
+   <circle cx="100" cy="100" r="81" stroke="#272a2f" stroke-width="9"/>
+   <circle class="sweep" cx="100" cy="100" r="81" pathLength="100" stroke="currentColor" stroke-width="9" transform="rotate(-90 100 100)"/>
+  </svg><div><small>${ok?'Score':'No score'}</small><strong>${ok?r.points:0}</strong><span>/ 1,000</span></div>
+ </div>`
+}
+function resultBody(d,film,rewards='',rival=null,daily=false){
+ const {a,stats:r,notes}=d,ok=r.end==='Parked',f=aircraftFor(a),margin=f.engines===1?10:15;
+ const why={'Long landing':'Aim for the white touchdown blocks and avoid floating down the runway.','Excessive drift':'Crab into the wind. Keep drift below 3.6 m/s at touchdown.','Unsafe touchdown speed':'Touch down between '+(f.ref-margin)+' and '+(f.ref+margin)+' kt.','Wing strike':'Roll level before touchdown.','Stall':'Target '+f.ref+' kt. Add power with W.','Runway excursion':'Steer gently after touchdown and keep the stripe under the aircraft.','Hard impact':'Pull the nose up near '+Math.round(f.flare/.3048)+' ft to soften the landing.','Short of the runway':'Raise the nose briefly when you are below the glidepath.','Outside the runway':'Turn into the wind earlier to arrest the drift.','Runway overrun':'At touchdown, cut power and watch the projected stop.'};
+ const rows=scoreRows(r);
+ const action=(act,symbol,name,cls='')=>`<button class="${cls}" data-act="${act}">${icon(symbol,17)}${name}</button>`;
+ const status=film.demo?'Instructor demo · Score not submitted':!ok?'No points awarded':a.mode?modeTitle(a.mode)+' · Saved to logbook':OFFLINE?'Device leaderboard · '+pref.name:'Checking flight…';
+ const duel=rival?.practice&&ok?'Instructor · '+rival.score+' pts · '+(r.points>rival.score?'You win':r.points===rival.score?'Draw':'Instructor wins'):'';
+ const tools=[
+  ok&&!film.demo&&action('card','Download','Landing card'),
+  ok&&daily&&action('competition','Users','Challenge friends'),
+  ok&&!film.demo&&!a.mode&&action('board','Trophy','Leaderboard'),
+  a.job&&action('service','Award','Pilot career')
+ ].filter(Boolean).join('');
+ const note=ok?notes[0]:why[r.end]||notes[0];
+ return `<div class="reportRoute"><strong>${icon('PlaneLanding',19)}${esc(a.city)}</strong><span>${esc(a.icao)} · RWY ${esc(a.runway)}</span><span>${f.code} · ${Math.floor(d.end.t/HZ/60)}:${pad(Math.floor(d.end.t/HZ)%60)}</span></div>
+ <div class="scoreGrid">
+ ${scoreDial(r)}
+ <div class="scoreRows"><div class="reportLabel">Score breakdown <span>Earned / Max</span></div>
+ ${rows.map(({title,symbol,metric,points,cap},i)=>`<div class="scoreRowFlight" style="--order:${i}">
+ <div>${icon(symbol,16)}<strong>${title}</strong><span>${metric}</span><b>${points} <small>/ ${cap}</small></b></div>
+ <div class="scoreRail"><i style="width:${100*points/cap}%"></i></div></div>`).join('')}</div></div>
+ <div class="reportDetails">
+ <section><div class="reportLabel">Runway ${esc(a.runway)} <span>${a.length.toLocaleString('en-US')} m</span></div>${runwayDiagram(d)}${traceKey(d)}</section>
+ <section><div class="reportLabel">${icon('Radio',16)} Instructor</div><p>${esc(note)}</p></section>
+ </div>
+ <div class="reportWatch">${action('cinema','Play','Cinematic replay')}${action('debrief','Activity','Landing analysis')}</div>
+ <div class="flightStatus">${rewards}${duel?'<p>'+duel+'</p>':''}<p id="verification" role="status">${esc(status)}</p></div>
+ ${tools?'<div class="reportTools">'+tools+'</div>':''}
+ <div class="reportExit">${action('home','ChevronLeft','Flight deck')}${action('fly','PlaneTakeoff',film.demo?'Your turn':'Fly again','primary')}</div>`
+}
+function showFlightReport(film,rewards,rival,daily){
+ const d=analyseFlight(film),ok=d.end.end==='Parked';
+ modal('result',ok?'Landing complete':d.end.end,resultBody(d,film,rewards,rival,daily),true);
+ panel.classList.add('flightReport');
+ const title=panel.querySelector('h2');
+ title.tabIndex=-1;title.focus({preventScroll:true});
+ title.insertAdjacentHTML('afterbegin',icon(ok?'CircleCheck':'CircleAlert',24));
+ title.classList.toggle('unsuccessful',!ok)
+}
+// Generate a read-only instructor recording for the local review link.
+function previewReport(){
+ home();
+ resultFilm=showcase({...state.a});
+ state.view='result';
+ showFlightReport(resultFilm)
 }
 
 // Daily wins survive logbook rotation. Use the challenge date, including across midnight.
@@ -3474,11 +3761,12 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
   const gap=sw>=320?7:4,small=sw<270||sh<133,upper=sh>151?32:0;
   if(upper){
    dot(c,r+9,b+12,3,coral);
-   label(aircraftFor(a).code+(demo?'  /  DEMO':'  /  CONTROLS'),r+19,b+12,12,ice,'left',sw*.52);
-   label('PWR '+Math.round(s.thrust)+'%',r+sw-5,b+12,13,aqua,'right')
+   label(demo?'DEMO  /  YOKE':'FLIGHT YOKE',r+19,b+12,12,ice,'left',sw*.52);
+   label('THRUST  '+Math.round(s.thrust)+'%',r+sw-5,b+12,13,aqua,'right')
   }
   const Y=b+upper,D=sh-upper;
-  const steer=sw*.47,powX=r+steer+gap*1.7,powW=sw-(powX-r);
+  const steer=sw*.49,powX=r+steer+gap*2,powW=sw-(powX-r);
+  line(c,powX-gap,Y+2,powX-gap,Y+D-2,'#383c43');
   const key=(id,help,face,x,y,ww,hh,emph=false)=>{
    const active=!!(mask&id),dip=active?2:0;
    rect(x,y+2,ww,hh-1,6,'#090909','#0b0b0b',2);
@@ -3490,7 +3778,13 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
     const rad=Math.min(10,hh*.225,ww*.26);
     c.lineCap='round';line(c,0,rad,0,-rad,tint,2.5);line(c,-rad*.8,-rad*.14,0,-rad,tint,2.5);line(c,rad*.8,-rad*.14,0,-rad,tint,2.5);c.restore();
     if(caption)label(({1:'LEFT',2:'RIGHT',4:'NOSE DN',8:'NOSE UP'})[id],x+ww/2,y+hh-15+dip,10,active?tint:'#c2d0de','center',ww-4)
-   }else txt(face,x+ww/2,y+hh/2+dip-1,small?12:15,tint,650,'center',false,ww-6);
+   }else{
+    const symbol=id===16?'THR +':id===32?'THR −':s.braking?'BRAKING':'BRAKE';
+    if(hh>42&&ww>68){
+     label(symbol,x+ww/2,y+hh*.33+dip,13,tint,'center',ww-8);
+     label(id===16?'W':id===32?'S':'SPACE',x+ww/2,y+hh*.71+dip,10,active?tint:zinc,'center',ww-6)
+    }else label(face,x+ww/2,y+hh/2+dip-1,small?12:14,tint,'center',ww-6)
+   }
    buttons.push(['key'+id,help,x,y,ww,hh])
   };
   const rowH=(D-gap)/2,col=(steer-gap*2)/3;
@@ -3498,13 +3792,13 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
   key(1,'Bank left','←',r,Y+rowH+gap,col,rowH);
   key(8,'Nose up','↓',r+col+gap,Y+rowH+gap,col,rowH);
   key(2,'Bank right','→',r+2*(col+gap),Y+rowH+gap,col,rowH);
-  if(!small){
+  if(rowH>=42&&col>=40){
    label('BANK',r+col*.48,Y+rowH*.36,10,'#c3cdd6','center',col-4);
    label(Math.round(s.bank)+'°',r+col*.48,Y+rowH*.66,13,ice,'center',col-4);
    label('PITCH',r+steer-col*.48,Y+rowH*.36,10,'#c3cdd6','center',col-4);
    label((s.touch?0:2.2+5*s.stick).toFixed(1)+'°',r+steer-col*.48,Y+rowH*.66,13,ice,'center',col-4)
   }
-  const railH=Math.min(48,D*.30),ky=Y+railH+gap,kh=(D-railH-2*gap)/2,low=ky+kh+gap;
+  const railH=Math.min(46,D*.27),ky=Y+railH+gap,kh=(D-railH-2*gap)/2,low=ky+kh+gap;
   rect(powX,Y,powW,railH,6,'#05090d','#2c343e');
   const barX=powX+7,barW=powW-14;
   if(!upper)label('PWR '+Math.round(s.thrust)+'%',powX+powW*.5,Y+railH*.31,Math.min(11,railH*.4),aqua,'center',powW-6);
@@ -3518,7 +3812,7 @@ function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
   buttons.push(['thrust','Drag to adjust thrust',powX,Y,powW,railH]);
   key(32,'Decrease thrust (S)',small?'−':'S  −',powX,ky,(powW-gap)/2,kh);
   key(16,'Increase thrust (W)',small?'+':'W  +',powX+(powW+gap)/2,ky,(powW-gap)/2,kh);
-  key(64,'Wheel brake (Space)',small?'BRAKE':s.braking?'BRAKING':'BRAKE  ·  SPACE',powX,low,powW,kh,true);
+  key(64,'Wheel brake (Space)',s.braking?'BRAKING':small?'BRAKE':'BRAKE  ·  SPACE',powX,low,powW,kh,true);
  }
  return buttons
 }
@@ -3920,6 +4214,7 @@ async function refreshBoard(){
 async function boot(){
  boardRequest++;state.ready=false;
  try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0};
+  if(location.hash==='#results'){previewReport();return}
   if(location.hash==='#cockpit'){
    if(!OFFLINE)history.replaceState(null,'',location.pathname+location.search);
    await start(true,null,true);return
@@ -4237,7 +4532,14 @@ function resetKeys(){powerAim=null;drag=null;orbit=0;pressed=0;pointers.clear();
 function leave(){renderer?.release();renderer=null;cancelAnimationFrame(frameHandle);resetKeys();state.view='home';paused=false;volume();reportTraffic();if(state.a.day!==istDay())boot();else home()}
 function pause(menu=true){
  if(state.view!=='flight')return;paused=true;resetKeys();cancelAnimationFrame(frameHandle);volume();
- if(menu)modal('pause','Flight paused','<p>'+esc(flightAirport().city)+' · Runway '+flightAirport().runway+'</p><button class="primary full" data-act="close">Resume flight</button><button class="secondary full" data-act="plate">Approach plate</button><button class="secondary full" data-act="'+(demonstration?'demo':'fly')+'">Restart</button><button class="secondary full" data-act="home">Exit to flight deck</button>')
+ if(menu){
+  const a=flightAirport();
+  modal('pause','Flight paused',`<div class="reportRoute"><strong>${icon('PlaneLanding',18)}${esc(a.city)}</strong><span>${aircraftFor(a).code} · RWY ${esc(a.runway)}</span></div>
+   <div class="pauseControls"><button class="primary" data-act="close">${icon('Play',18)}Resume flight</button>
+   <button data-act="plate">${icon('Map',18)}Approach plate</button>
+   <button data-act="${demonstration?'demo':'fly'}">${icon('RotateCcw',18)}Restart</button>
+   <button data-act="home">${icon('LogOut',17)}Exit to flight deck</button></div>`)
+ }
 }
 function resume(){if(!paused||state.view!=='flight'||$('.watchFlight'))return;paused=false;clock=performance.now();volume();frameHandle=requestAnimationFrame(animate)}
 function padButton(key,label,text){return '<button data-key="'+key+'" aria-label="'+label+'" title="'+label+'">'+text+'</button>'}
@@ -4413,10 +4715,7 @@ function finishFlight(){
    refreshBoard();
   }
  }
- const f=aircraftFor(a),margin=f.engines===1?10:15;
- const why={'Long landing':'Aim for the white touchdown blocks and avoid floating down the runway.','Excessive drift':'Crab into the wind. Keep drift below 3.6 m/s at touchdown.','Unsafe touchdown speed':'Touch down between '+(f.ref-margin)+' and '+(f.ref+margin)+' kt.','Wing strike':'Roll level before touchdown.','Stall':'Target '+f.ref+' kt. Add power with W.','Runway excursion':'Steer gently after touchdown and keep the stripe under the aircraft.','Hard impact':'Pull the nose up near '+Math.round(f.flare/.3048)+' ft to soften the landing.','Short of the runway':'Raise the nose briefly when you are below the glidepath.','Outside the runway':'Turn into the wind earlier to arrest the drift.','Runway overrun':'At touchdown, cut power and watch the projected stop.'};
- const result=ok?'<div class="points">'+r.points+' <span>/ 1,000</span></div>'+['Gates · '+r.gates+'/3','Touchdown · '+r.sink+' fpm','Centreline · '+Math.abs(r.offset)+' m','Stop · '+Math.abs(r.stop)+' m '+(r.stop<0?'short':'long')].map((t,i)=>'<div class="part"><span>'+t+'</span><progress value="'+r.parts[i]+'" max="'+[300,300,240,160][i]+'"></progress><b>'+r.parts[i]+'</b></div>').join(''):'<p>'+esc(why[r.end]||'Hold '+f.ref+' kt and line up with the centre stripe.')+'</p>';
- modal('result',demonstration?'Instructor demo':ok?'Landing complete':r.end,'<p>'+esc(a.city)+' · '+aircraftFor(a).code+' · RWY '+a.runway+' · '+r.seconds+' sec</p>'+result+rewards+(activeRace?.practice&&ok?'<p>Instructor · '+activeRace.score+' pts · '+(r.points>activeRace.score?'You win':r.points===activeRace.score?'Draw':'Instructor wins')+'</p>':'')+'<p class="note" id="verification">'+(a.mode?modeTitle(a.mode)+' · Saved to logbook':demonstration?'Practice only · Score not submitted':ok?(OFFLINE?'Device leaderboard · '+esc(pref.name):'Checking flight…'):'No points awarded')+'</p><button class="primary full" data-act="debrief">Landing analysis</button>'+(a.job?'<button class="secondary full" data-act="service">Pilot career</button>':'')+'<button class="secondary full" data-act="cinema">Watch cinematic replay</button>'+(ok&&!demonstration?'<button class="secondary full" data-act="card">Download landing card · PNG</button>':'')+(ok&&activeDaily?'<button class="secondary full" data-act="competition">Challenge friends</button>':'')+'<div class="buttons"><button class="secondary" data-act="home">Flight deck</button><button class="primary" data-act="fly">'+(demonstration?'Your turn':'Fly again')+'</button></div>'+(ok&&!demonstration&&!a.mode?'<button class="secondary full" data-act="board">Leaderboard</button>':''));
+ showFlightReport(resultFilm,rewards,activeRace,!!activeDaily);
  if(activeDaily&&ok){
   const {a:airport,...session}=activeDaily;
   const payload={...session,name:pref.name,country:pref.country,inputs};

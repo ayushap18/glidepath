@@ -1,0 +1,181 @@
+/* Post-flight instruments */
+dialog.flightReport,dialog.debrief{--edge:#ffffff1e;--pad:clamp(16px,2.2vw,28px);width:850px;max-height:94dvh;border-radius:18px;background:#090a0c;border-color:#363a40}
+.flightReport::backdrop,.debrief::backdrop{background:#010205ba;backdrop-filter:blur(10px)}
+:is(.flightReport,.debrief) .modalHead{border-top:0;background:#101115;padding:10px var(--pad);border-color:var(--edge)}
+:is(.flightReport,.debrief) .body{padding:0 var(--pad) 16px}
+.flightReport h2,.reportRoute,.reportRoute strong,.reportLabel,.scoreRowFlight>div:first-child,.reportTools,.reportExit,.traceLegend,.movie header,.filmInfo,.filmTools,.filmSelect,.transport,.movie small{display:flex;align-items:center;gap:10px}
+.flightReport h2 svg,.scoreRowFlight svg,.flightReport .reward{color:var(--teal)}
+.flightReport h2.unsuccessful svg,.reportRoute svg,.reportDetails .reportLabel svg,.reportWatch button:first-child svg,.movie small{color:var(--orange)}
+.reportRoute{font:500 13px Mono,monospace;color:#bac2cb;gap:16px;margin:16px 0}
+.reportRoute strong{font:610 18px Geist,sans-serif;color:white;letter-spacing:-.025em}
+.reportRoute span:last-child{margin-left:auto}
+.scoreGrid,.reportDetails,.reportWatch,.analysisGrid,.charts,.flightMetrics{display:grid;gap:12px}
+.scoreGrid,.reportDetails>section,.analysisGrid{background:#111317;border:1px solid var(--edge);border-radius:13px;padding:16px}
+.scoreGrid{grid-template-columns:29% 1fr;align-items:center;gap:24px;background:radial-gradient(ellipse at 10% 5%,#28201d,transparent 58%),linear-gradient(130deg,#121315,#0e1013)}
+.scoreDial{color:var(--orange);position:relative;display:grid;place-items:center;width:min(100%,200px);margin:auto}
+.scoreDial svg{width:100%;fill:none}
+.sweep{stroke-dasharray:var(--earned) 100;filter:drop-shadow(0 0 6px #ff682645)}
+.scoreDial div{position:absolute;display:grid;text-align:center;gap:3px;color:white}
+.scoreDial strong{font-size:clamp(40px,6vw,58px);line-height:1.1;letter-spacing:-.065em}
+.scoreDial span,.scoreDial small,.reportLabel{font:550 11px Mono,monospace;letter-spacing:.075em;text-transform:uppercase;color:#afbac6}
+.scoreDial span{font-size:13px;letter-spacing:0}
+.reportLabel span{margin-left:auto;color:#a4a9b1}
+.scoreRowFlight{margin-top:13px}
+.scoreRowFlight>div:first-child{font-size:14px;gap:8px}
+.scoreRowFlight strong{font-weight:540}
+.scoreRowFlight span,.scoreRowFlight b{font:550 13px Mono,monospace;text-align:right}
+.scoreRowFlight span{color:#bdc8d4;margin-left:auto}
+.scoreRowFlight b{width:98px;color:var(--teal);font-size:15px}
+.scoreRowFlight small{color:#a2abb7;font-weight:450}
+.scoreRail{height:4px;border-radius:10px;overflow:hidden;background:#30343b;margin-top:7px}
+.scoreRail i{height:100%;display:block;background:linear-gradient(90deg,#3ca69a,var(--teal));border-radius:inherit;transform-origin:left}
+.reportDetails,.reportWatch,.analysisGrid,.charts{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
+.reportDetails>section{padding:13px 16px}
+.reportDetails p,.debrief .advice{margin:9px 0 0;color:#d8dde3;font-size:14px;line-height:1.45}
+.reportDetails section>svg{width:100%;display:block;max-height:72px}
+.traceLegend{font-size:11px;justify-content:center;flex-wrap:wrap;gap:4px 12px}
+.reportWatch button,.reportExit button,.reportTools button{min-height:44px;font-size:14px;border-radius:9px}
+.reportWatch button{border:1px solid #454852;background:#171a1f}
+.reportWatch button:first-child{background:#261a14;border-color:#86492e}
+.reportWatch button:hover,.reportTools button:hover{background:#292b33;color:white;border-color:#ef986d}
+.reportTools{justify-content:center;flex-wrap:wrap;gap:0 20px}
+.reportTools button{color:#d5dce3;font-size:13px;padding:0 10px;min-height:38px}
+.flightStatus{text-align:center;padding:10px 0}
+.flightStatus p,.flightStatus .reward{font-size:13px;margin:0;line-height:1.6}
+.flightStatus .reward{padding:0;background:none;border:none}
+.flightStatus .reward div{display:inline-flex;margin-left:12px}
+#verification button{color:var(--orange);text-decoration:underline}
+.reportExit{background:#090a0c;justify-content:space-between;padding-top:12px;border-top:1px solid var(--edge)}
+.reportExit .primary{min-width:154px}
+.analysisGrid{align-items:center;margin:0 0 16px}
+.flightMetrics{grid-template-columns:repeat(3,1fr);font-size:12px;color:#a9b4c0}
+.flightMetrics b{display:block;font:550 13px Mono,monospace;color:white;margin-top:3px}
+.debrief .places{margin-top:16px}
+.debrief .note{font-size:13px;margin-top:6px}
+.debrief .charts{gap:9px;margin-top:4px}
+.debrief .trace{margin:0;background:#101318;border-color:var(--edge)}
+.debrief .trace header{font-size:13px;gap:4px}
+.debrief .trace output{font-size:12px}
+.debrief input[type=range]{accent-color:var(--orange)}
+@media(prefers-reduced-motion:no-preference){
+ .sweep{animation:scoreSweep .95s ease-out}
+ .scoreRail i{animation:fillRail .7s ease-out backwards;animation-delay:calc(var(--order)*80ms)}
+ .reportDetails,.reportWatch,.movie .filmDeck{animation:arrival .4s ease-out backwards}
+}
+@keyframes scoreSweep{from{stroke-dasharray:0 100}}
+@keyframes fillRail{from{transform:scaleX(0)}}
+@media(max-width:700px){
+ .scoreGrid{grid-template-columns:1fr;gap:8px;padding:12px}
+ .scoreDial{width:124px}.scoreDial strong{font-size:32px}.scoreDial small,.scoreDial span{font-size:9px}
+ .reportRoute{gap:6px 10px;flex-wrap:wrap;font-size:11px;margin:12px 0}
+ .reportRoute strong{font-size:16px}.reportRoute span:last-child{margin-left:0}
+ .reportDetails,.analysisGrid,.charts{grid-template-columns:1fr}
+ .reportDetails section>svg{max-height:56px}
+ .reportDetails>section{padding:10px 12px}
+ .reportLabel,.traceLegend{font-size:10px}
+ .scoreRowFlight{margin-top:10px}
+ .scoreRowFlight>div:first-child,.scoreRowFlight span,.scoreRowFlight b{font-size:12px;gap:4px}
+ .scoreRowFlight b{width:74px;white-space:nowrap}.scoreRowFlight svg{display:none}
+ .reportWatch button,.reportExit button{font-size:13px;gap:6px}
+ .reportWatch,.reportDetails{gap:8px}
+ .reportTools{gap:4px}
+ .reportExit .primary{min-width:124px;padding-inline:10px}
+ .flightReport .body{display:flex;flex-direction:column}
+ .reportWatch{order:1}.reportDetails{order:2}.flightStatus{order:3}.reportTools{order:4}.reportExit{order:5}
+ .flightReport h2{font-size:21px}
+}
+@media(max-width:400px){
+ dialog.flightReport,dialog.debrief{--pad:10px}
+ .reportWatch button,.scoreRowFlight>div:first-child,.scoreRowFlight span{font-size:11px}
+ .scoreRowFlight b{width:66px;white-space:nowrap;font-size:11px;flex-shrink:0;margin-left:6px}
+ .scoreRowFlight small{font-size:10px}
+ .flightReport .modalHead{padding-block:5px}
+ .flightReport .reportRoute{margin:9px 0}
+ .flightReport .flightStatus{padding:6px 0}
+ .reportWatch svg{display:none}
+ .reportRoute{font-size:10px}
+ .scoreDial{width:106px}.scoreDial strong{font-size:27px}
+ .reportDetails p{font-size:13px}
+ .flightMetrics b{font-size:11px}
+}
+/* Replay transport */
+dialog.movie{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:none;border-radius:0;background:#050609;color:white;overflow:hidden;--inset:clamp(14px,3vw,55px)}
+.movie canvas{position:absolute;inset:0;width:100%;height:100%}
+.movie header,.movie footer{position:absolute;inset-inline:0;padding:var(--inset)}
+.movie header{top:0;align-items:flex-start;justify-content:space-between;padding-bottom:8vh;background:linear-gradient(#020308ed,transparent)}
+.movie small{font:600 12px Mono,monospace;letter-spacing:.09em;text-transform:uppercase}
+.movie h2{font-size:clamp(22px,2.4vw,36px);margin-top:5px}
+.movie h2 span{font:500 .58em Mono,monospace;color:#e3e8ef;margin-left:8px}
+.movie footer{bottom:0;background:linear-gradient(transparent,#020408c9 54%);padding-top:7vh}
+.movie :is(button,select,input){cursor:pointer}
+.movie button,.filmSelect label{background:#16191eee;border:1px solid #ffffff27;border-radius:9px;color:#fff;min-height:40px;padding:0 13px;font-size:14px;gap:7px;display:flex;align-items:center}
+.movie button:hover,.filmSelect label:hover{border-color:var(--orange)}
+.movie #filmExit{width:42px;height:42px;border-radius:50%}
+.filmDeck{max-width:1210px;margin:auto;border:1px solid #ffffff2b;background:#0a0c10ef;padding:10px 20px 16px;border-radius:16px;backdrop-filter:blur(18px)}
+.filmInfo{margin:0 auto 16px;max-width:1210px;text-shadow:0 1px 5px #000;justify-content:space-between}
+#phase{display:block;font-size:clamp(21px,2vw,34px);font-weight:570;letter-spacing:-.04em}
+.filmData{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,2.8vw,46px)}
+.filmData small{color:#dae1eb;font-size:11px}
+.filmData output,.transport time{font:550 15px Mono,monospace;display:block;margin-top:5px}
+.filmData output{color:var(--teal)}
+.filmTools{justify-content:space-between}
+.transport time{margin:0 0 0 6px;color:#dee4ec;font-size:13px}
+#filmPlay{color:black;background:var(--orange);min-width:46px}
+#filmJump{color:#ffaf86;background:#241913;border-color:#80482f}
+.filmSelect label{margin:0;position:relative;padding:0;flex-direction:row;align-items:center}
+.filmSelect svg{position:absolute;left:11px;pointer-events:none;color:#ced6dc}
+.filmSelect select{appearance:auto;min-height:38px;border:0;background:transparent;color:white;font-size:14px;width:auto;padding:0 7px 0 33px}
+.filmTrack{position:relative;margin:0 8px 9px;height:27px}
+.filmTrack input{position:absolute;top:0;left:-8px;width:calc(100% + 16px);height:27px;margin:0;border:0;padding:0;appearance:none;background:none;accent-color:var(--orange)}
+.filmTrack input::-webkit-slider-runnable-track{height:4px;border-radius:6px;background:linear-gradient(to right,var(--orange) var(--played),#404550 var(--played))}
+.filmTrack input::-webkit-slider-thumb{appearance:none;background:white;width:16px;height:16px;border-radius:50%;margin-top:-6px;box-shadow:0 0 0 3px #fff2}
+.movie .pin{position:absolute;top:-6px;min-height:16px;width:16px;padding:0;transform:translateX(-50%);background:none;border:0;color:var(--teal)}
+.pin:before{content:'';height:7px;width:7px;transform:rotate(45deg);background:currentColor}
+.movie .pin.contact{color:#ffa870}.movie .pin.missed{color:#ff6650}.movie .pin.brake{color:#bb99ff}
+.pin:hover:before{width:11px;height:11px}
+@media(max-width:830px){
+ .filmDeck{padding:8px 10px 11px}.filmTools,.transport,.filmSelect{gap:5px}
+ .movie button,.filmSelect label,.filmSelect select{min-height:35px;font-size:12px}
+ .movie button{padding:0 8px}.filmSelect svg{display:none}.filmSelect select{padding:0 3px}
+ .transport time{font-size:11px;margin:0}
+}
+@media(max-width:675px){
+ .filmTools{display:grid;grid-template-columns:auto 1fr;gap:9px}
+ .transport{grid-column:1/-1}.transport time{margin-left:auto}
+ .filmSelect{justify-content:flex-end}
+ .filmInfo{align-items:flex-start;flex-direction:column}
+ .filmData{width:100%;gap:6px}.filmData small,.movie small{font-size:10px;letter-spacing:0}
+ .filmData output{font-size:12px}
+ .movie h2 span{display:block;margin:5px 0}
+ #filmJump svg{display:none}
+ .filmSelect select{max-width:27vw;font-size:11px}
+ .filmSelect,.filmSelect label{min-width:0}
+ .filmSelect label{flex:1}.filmSelect select{width:100%}
+}
+@media(max-height:510px){
+ .movie header,.movie footer{padding:8px 12px}
+ .movie h2{font-size:18px}.movie small{font-size:10px}
+ .filmInfo{margin-bottom:4px;flex-direction:row;align-items:center}
+ .filmData{width:auto}.filmData output{font-size:11px;margin-top:1px}
+ .filmDeck{padding:6px 10px}.filmTrack{margin-bottom:0}
+ #phase{font-size:16px}
+}
+.flightReport .modalHead h2:focus{outline:none}
+#panel[aria-label="Flight paused"]{background:#0b0c0e}
+#panel[aria-label="Flight paused"] .body{padding-top:0}
+.pauseControls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pauseControls button{min-height:46px;border-radius:9px;font-size:14px}
+.pauseControls button:not(.primary){background:#171a1f;border:1px solid var(--hair)}
+.pauseControls button:first-child,.pauseControls button:last-child{grid-column:1/-1}
+.pauseControls button:last-child{background:transparent;color:#b6bec9;border:none}
+.pauseControls button:not(.primary):hover{color:var(--orange);border-color:var(--orange)}
+@media(max-width:420px){.pauseControls button{font-size:12px;gap:6px}}
+@media(max-width:675px) and (max-height:420px) and (orientation:landscape){
+ .filmTools{display:flex;gap:5px}.filmTools time{display:none}
+ .filmSelect{flex:1}.filmSelect select{font-size:10px;padding:0 2px}
+ .movie button,#filmPlay{min-width:0;padding:0 6px}
+ .movie header{padding-bottom:0}
+ .filmInfo{position:fixed;top:63px;left:12px;right:12px}
+ .filmData{width:60%}.filmData small{font-size:9px}
+ .movie h2 span{display:inline}
+}

@@ -255,32 +255,7 @@ input,select,.secondary,.routeBar button,.waypoints button,#modeBrief{background
 .flight .gateBox{color:var(--teal)}
 #cue:not(:empty){color:#ffd69b}
 
-/* Full-frame replay, layered above the original results dialog. */
-dialog.movie{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:none;border-radius:0;background:#050609;color:#fff;overflow:hidden;animation:none}
-.movie canvas{position:absolute;inset:0;width:100%;height:100%}
-.movie header,.movie footer{position:absolute;left:0;right:0;padding:clamp(18px,3vw,46px);pointer-events:none}
-.movie header{top:0;display:flex;justify-content:space-between;align-items:flex-start;background:linear-gradient(#03070be0,transparent);padding-bottom:9vh}
-.movie footer{bottom:0;background:linear-gradient(transparent,#03070beb 68%);padding-top:10vh}
-.movie h2{font:600 clamp(18px,2.2vw,32px) Geist;letter-spacing:-.03em;margin-top:6px}
-.movie h2 span{font:500 .61em Mono;color:#e1e6ec}
-.movie small,.filmInfo b{font:600 12px Mono;color:var(--teal);letter-spacing:.12em;text-transform:uppercase}
-.movie :is(button,select,input){pointer-events:auto;cursor:pointer}
-.movie button,.movie select{border:1px solid #ffffff3a;border-radius:9px;height:42px;min-height:0;width:auto;background:#11151cdc;font:550 14px Geist;margin:0;padding:0 14px}
-.movie button:hover,.movie select:hover{background:#343940}
-.movie #filmPlay{background:var(--teal);color:#031611;min-width:85px}
-.filmInfo,.filmTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:500 14px Mono}
-.filmInfo{justify-content:space-between;text-shadow:0 1px 6px black}
-.filmTools time{margin-left:auto}
-.filmTrack{position:relative;margin:10px 0}
-.filmTrack input{position:relative;width:100%;height:24px;accent-color:var(--teal);background:none;padding:0;margin:0;border:0;vertical-align:middle}
-.filmTrack i{position:absolute;top:0;height:24px;width:3px;background:var(--orange)}
-@media(max-width:650px),(max-height:480px){
- .movie header,.movie footer{padding:14px}
- .movie button,.movie select,.movie #filmPlay{font-size:12px;padding:0 7px;height:36px;min-width:0}
- .filmTools,.filmInfo,.movie small,.filmInfo b{font-size:11px;gap:6px}
- .movie h2 span{display:block;margin-top:4px}
- .filmTrack{margin:4px 0}
-}
+
 
 .fleetCard{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border-radius:9px;border:1px solid #ffffff22;background:#ffffff20;overflow:hidden;margin:10px 0 14px}
 .fleetCard span{padding:10px 12px;font:500 10px Mono;text-transform:uppercase;letter-spacing:.06em;color:#bcc9d3;background:#101317}

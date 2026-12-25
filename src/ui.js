@@ -50,6 +50,7 @@ async function refreshBoard(){
 async function boot(){
  boardRequest++;state.ready=false;
  try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0};
+  if(location.hash==='#results'){previewReport();return}
   if(location.hash==='#cockpit'){
    if(!OFFLINE)history.replaceState(null,'',location.pathname+location.search);
    await start(true,null,true);return
