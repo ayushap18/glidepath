@@ -2,7 +2,7 @@
 
 # ✈ Glidepath
 
-**Seven Indian airports. Three gates. One perfect landing.**
+**37 practice airports. Six aircraft. One perfect landing.**
 
 [**Play online**](https://glidepath-3d.pages.dev/) · [Practice](https://ayushap18.github.io/glidepath/) · [Fly offline](Glidepath-3D-v2.1.0.html) · [Read the instruments](#read-the-instruments) · [Chase 1000](#chase-1000) · [Host a leaderboard](docs/hosting.md)
 
@@ -58,18 +58,24 @@ The [scoring code](src/flight.js) rounds each component. The targets above give 
 
 ## Practice modes
 
-Choose a mode below the daily challenge. Each mode remembers its setup in this browser. Completed practice runs appear in the logbook. Only the daily challenge counts toward ranked attempts, XP, achievements and streaks.
+Choose a mode below the daily challenge. Each mode remembers its setup in this browser. Completed practice runs appear in the logbook. Only the Daily Challenge counts toward ranked attempts, achievements and streaks. Daily landings and first-time career passes earn XP.
 
-- **Free Flight** starts on final at any of seven airports. Choose lighting and an approach distance of 2.48, 3.6 or 4.8 km.
+- **Free Flight** starts on final at any of 37 airports. Choose lighting and an approach distance of 2.48, 3.6 or 4.8 km.
 - **Training** lets you steer while the instructor manages descent and power, practice pitch and flare with automatic steering, or fly all controls with cues.
 - **Extreme Weather** adds gusts, reduced visibility and rain. Choose a crosswind squall, monsoon dusk or night storm.
 - **Custom Flight** adds wind direction, wind speed, visibility, rain and 3D guidance gates to the Free Flight settings.
 
+## Pilot progress and replays
+
+Open **Profile** to compare your daily and all-time ranks, tries and best scores. **Career** holds licence exams, airline assignments, emergency missions and airport stamps. Practice aircraft remain available while you work toward your career unlocks.
+
+From the landing report, **Cinematic replay** lets you jump to a gate, touchdown or braking marker. **Landing analysis** compares your approach with the reference path. The logbook keeps the latest manual recording in this browser. Instructor demos do not submit scores or overwrite that recording.
+
 ## Runway and wind model
 
-The seven built-in approaches use a snapshot of [OurAirports runway data](https://ourairports.com/data/). The game uses the listed true bearing or, for Bengaluru 27R, an estimate from the two runway ends. It offsets the modeled threshold by 482 m for Mumbai 27 and 650 m for Delhi 29L. The modeled strip ends at the opposite pavement end. For custom fields use the midpoint of that segment, its length and its true bearing. The dimensions are for gameplay only. They are not declared landing distances.
+The seven default daily approaches use a snapshot of [OurAirports runway data](https://ourairports.com/data/). The game uses the listed true bearing or, for Bengaluru 27R, an estimate from the two runway ends. It offsets the modeled threshold by 482 m for Mumbai 27 and 650 m for Delhi 29L. The modeled strip ends at the opposite pavement end. For custom fields use the midpoint of that segment, its length and its true bearing. The dimensions are for gameplay only. They are not declared landing distances.
 
-Wind, gusts, lighting and scenery are simulated. The wind arrow shows where the air moves relative to the nose. XWIND shows the sideways push relative to the runway. The four approach lights show two red and two white near the target path. More red means low. Manage pitch and power to hold 138 kt. Keep drift below 3.6 m/s and flare to reduce descent below 535 ft/min before touchdown. Touch down between 123 and 153 kt within the first 790 m or 32% of the strip, whichever is shorter.
+Wind, gusts, lighting and scenery are simulated. The wind arrow shows where the air moves relative to the nose. XWIND shows the sideways push relative to the runway. The four approach lights show two red and two white near the target path. More red means low. In the daily A320, manage pitch and power to hold 138 kt. Keep drift below 3.6 m/s and flare to reduce descent below 535 ft/min before touchdown. Touch down between 123 and 153 kt within the first 790 m or 32% of the strip, whichever is shorter.
 
 ## Tomorrow's runway
 

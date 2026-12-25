@@ -199,7 +199,7 @@ function consoleLayout(w,h){
  return [[margin,margin,n,top],[margin+n+gap,margin,p,top],stack?[margin,top+margin+gap,w-2*margin,h-top-2*margin-gap]:[pilotX,margin,w-margin-pilotX,top]]
 }
 function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
- const {rect,ramp,txt,label}=brush(c),buttons=[];
+ const {rect,ramp,label}=brush(c),buttons=[];
  const layout=consoleLayout(w,h);
  const edge=w>=1080?8:5;
  rect(0,0,w,h,0,ramp(0,0,0,h,'#101114','#060709','#030405','#050608'));
@@ -415,7 +415,7 @@ function landingPanel(c,x,y,w,h,a,s,d){
  label(s.touch?Math.abs(sink)+' FPM':rate,center,low,col<100?12:15,danger?coral:aqua,'center',col-(s.touch?7:28))
 }
 function instrumentStrip(c,w,h,a,s,mode){
- const {rect,ramp}=brush(c),d=flightReadings(a,s);
+ const {ramp}=brush(c),d=flightReadings(a,s);
  const short=h<285,compact=w<700,margin=compact?4:10,gap=compact?4:10;
  const height=short?35:compact?46:Math.min(69,Math.max(54,h*.118));
  const y=h-height-(compact?4:7),midW=Math.round(w*(compact?.428:.348)),side=(w-midW)*.5-margin-gap;

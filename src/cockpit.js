@@ -55,7 +55,12 @@ function chime(){
  const ctx=audio.ctx,osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=740;gain.gain.setValueAtTime(.08,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.32);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.34)
 }
 function resetKeys(){powerAim=null;drag=null;orbit=0;pressed=0;pointers.clear();document.querySelectorAll('.held').forEach(el=>el.classList.remove('held'))}
-function leave(){renderer?.release();renderer=null;cancelAnimationFrame(frameHandle);resetKeys();state.view='home';paused=false;volume();reportTraffic();if(state.a.day!==istDay())boot();else home()}
+function leave(reload=false){
+ renderer?.release();renderer=null;cancelAnimationFrame(frameHandle);resetKeys();
+ state.view='home';paused=false;volume();reportTraffic();
+ if(reload||state.a.day!==istDay())return boot();
+ home()
+}
 function pause(menu=true){
  if(state.view!=='flight')return;paused=true;resetKeys();cancelAnimationFrame(frameHandle);volume();
  if(menu){
@@ -68,7 +73,6 @@ function pause(menu=true){
  }
 }
 function resume(){if(!paused||state.view!=='flight'||$('.watchFlight'))return;paused=false;clock=performance.now();volume();frameHandle=requestAnimationFrame(animate)}
-function padButton(key,label,text){return '<button data-key="'+key+'" aria-label="'+label+'" title="'+label+'">'+text+'</button>'}
 let activeRules,activeDaily,pendingFlight;
 function dailyModel(){
  return {initial,step,coach,replay}
@@ -81,18 +85,25 @@ async function start(demo,rival=null,previewOnly=false){
  try{
   if(!state.ready&&!state.practice)throw Error('Connect to the flight server first.');
   if(pref.audio&&!previewOnly)enableAudio();
-  pendingFlight=null;
   let daily=null;
   if(!OFFLINE&&ranked){
-   const {contest,rules,a}=state;
+   const {contest,rules,a,view,modal}=state,source=panel.firstElementChild,screen=root.firstElementChild;
    if(rules!==RULES)throw Error('Daily rules unavailable. Reload the flight deck.');
-   const session=await api('start',{contest,rules});
+   const stillHere=()=>state.view===view&&state.modal===modal&&source===panel.firstElementChild&&screen===root.firstElementChild;
+   let session;
+   try{session=await api('start',{contest,rules})}
+   catch(e){if(!stillHere())return;throw e}
+   // The ticket was issued, but never replace a different screen or a resumed flight.
+   if(!stillHere()){
+    refreshBoard().catch(()=>{});return
+   }
    if(contest!==state.contest||rules!==state.rules||state.practice||!session.token||
       session.rules!==rules)throw Error('Daily rules changed. Reload the flight deck.');
    daily={contest,rules,token:session.token,a:{...a}};
+   if(state.board.totalTries!=null)state.board.totalTries+=Math.max(0,session.tries-state.board.tries);
    state.board.tries=session.tries;
   }
-  else if(OFFLINE&&ranked&&state.a.day!==istDay()){await boot();return toast('A new challenge just opened.')}
+  else if(OFFLINE&&ranked&&state.a.day!==istDay()){await leave(true);return toast('A new challenge just opened.')}
   if(ranked){
    boardRequest++;
    if(OFFLINE){
@@ -100,7 +111,7 @@ async function start(demo,rival=null,previewOnly=false){
     save('attempts',{contest:state.contest,tries:state.board.tries})
    }
   }
-  activeDaily=daily;
+  pendingFlight=null;activeDaily=daily;
   activeRace=ranked||rival?.practice?rival:null;
   activeRules=state.practice?{initial,step,coach,replay}:dailyModel();
   cancelAnimationFrame(frameHandle);resetKeys();state.view='flight';state.modal='';panel.close();demonstration=demo;
@@ -123,8 +134,9 @@ async function start(demo,rival=null,previewOnly=false){
   attachCamera($('#scene'));
   if(!renderer.accelerated())toast('Lightweight view · Enable WebGL 2 for full 3D');
   if(previewOnly)return;
+  if(document.hidden)return pause();
   clock=performance.now();frameHandle=requestAnimationFrame(animate);
- }catch(e){if(!state.ready||e.message.includes('changed')){leave();await boot()}toast(e.message)}finally{starting=false}
+ }catch(e){if(!state.ready||e.message.includes('changed'))await leave(true);toast(e.message)}finally{starting=false}
 }
 function animate(now){
  if(paused||state.view!=='flight')return;

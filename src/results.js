@@ -63,7 +63,6 @@ function showFlightReport(film,rewards,rival,daily){
 }
 // Generate a read-only instructor recording for the local review link.
 function previewReport(){
- home();
  resultFilm=showcase({...state.a});
  state.view='result';
  showFlightReport(resultFilm)

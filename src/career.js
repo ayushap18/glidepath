@@ -95,6 +95,7 @@ function logService(a,r){
  return lines.length?'<div class="reward">'+lines.join('<br>')+'</div>':''
 }
 function careerLaunch(id){
+ if(starting)return;
  state.practice=operation(id,serviceRecord(),istDay(),$('#dutyPlane')?.value);
  return start(false)
 }

@@ -98,6 +98,7 @@ async function race(code){
  return start(false,race)
 }
 function practiceRace(){
+ if(starting)return;
  const a={...state.a,mode:'free',aircraft:'A320'},s=initial(a),samples=[];
  const capture=()=>samples.push([s.t,s.x,s.h,s.z,s.bank,s.yaw,s.stick,s.touch?.z??null]);
  capture();

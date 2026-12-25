@@ -45,7 +45,7 @@ function jetGlyph(c,x,y,size,angle,color){
 }
 // Runway coordinate schematic. The approach is tilted to fit a wide briefing card.
 function briefingMap(c,x,y,w,h,a){
- const {rect,txt,label,ramp}=brush(c);
+ const {rect,label}=brush(c);
  c.save();rect(x,y,w,h,10,'#030303');c.clip();c.translate(x,y);
  const rng=seedRand(a.length);
  for(let i=0;i<140;i++){

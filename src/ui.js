@@ -31,9 +31,11 @@ async function api(path,data){
 let boardRequest=0;
 async function refreshBoard(){
  if(!OFFLINE){
-  const request=++boardRequest,b=await api('board');
+  const request=++boardRequest;
+  let b;
+  try{b=await api('board')}catch(e){if(request!==boardRequest)return;throw e}
   if(request!==boardRequest)return;
-  if(b.contest!==state.contest){if(state.view==='home')return boot();return}
+  if(b.contest!==state.contest){if(state.view==='home'&&!starting)return boot();return}
   state.board=b
  }
  else{
@@ -47,28 +49,71 @@ async function refreshBoard(){
  if(state.view==='home')redrawDeck();
  if(state.modal==='profile'||state.modal==='board')updateStandings();
 }
-async function boot(){
- boardRequest++;state.ready=false;
- try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0};
-  if(location.hash==='#results'){previewReport();return}
-  if(location.hash==='#cockpit'){
-   if(!OFFLINE)history.replaceState(null,'',location.pathname+location.search);
-   await start(true,null,true);return
-  }
-  home();
-  if(['#leaderboard','#profile','#career'].includes(location.hash)){
-   if(location.hash==='#leaderboard')board(true);else if(location.hash==='#profile')showProfile();else{careerDesk();await refreshBoard()}
-   reportTraffic();return
-  }
-  if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}
-  await refreshBoard();reportTraffic();openInvite()
+let dayRequest=0;
+function openScreen(){
+ switch(location.hash){
+  case '#leaderboard':board();break;
+  case '#profile':showProfile();break;
+  case '#career':careerDesk();break;
+  case '#results':previewReport();break;
+  case '#cockpit':start(true,null,true);break;
+  default:return false
  }
- catch(e){home();toast('Could not connect to the flight server. Retry when connected.')}
+ return true
 }
+async function boot(){
+ const request=++dayRequest;
+ boardRequest++;state.ready=false;
+ let day;
+ try{day=OFFLINE?localDay():await api('day')}
+ catch{
+  if(request!==dayRequest||state.view!=='home')return;
+  home();toast('Could not connect to the flight server. Retry when connected.');return
+ }
+ if(request!==dayRequest)return;
+ Object.assign(state,day);state.ready=true;state.board={rows:[],best:null,total:0};
+ // A pilot can enter practice while the daily server is reconnecting.
+ if(state.view!=='home')return;
+ home();
+ const linked=openScreen();
+ if(!linked&&!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}
+ reportTraffic();
+ // Profile, standings and the cockpit preview already request their own data.
+ if(['profile','board'].includes(state.modal)||state.view==='flight')return;
+ try{await refreshBoard()}
+ catch{
+  if(request===dayRequest&&state.view==='home'&&!panel.open)toast('Standings unavailable. The flight deck is still available.')
+ }
+ if(!linked&&request===dayRequest&&state.view==='home')openInvite()
+}
+window.addEventListener('hashchange',()=>{
+ if(!state.ready||state.view!=='home'||starting)return;
+ if(!openScreen())openInvite()
+});
+
+// Profile and flight history are shared by tabs on the same browser origin.
+// Invalidate only changed keys, keeping unsaved in-memory data for other keys.
+function syncStorage(event){
+ if(!event.key?.startsWith('gp1:'))return;
+ const key=event.key.slice(4);
+ delete cache[key];
+ if(key==='prefs'){
+  const current=load(key,null);
+  if(!current)return;
+  Object.assign(pref,current);cache.prefs=pref
+ }
+ if(state.view!=='home'||!['prefs','log','career','pilotXP','serviceRecord','scores','attempts'].includes(key))return;
+ const career=$('#career');
+ if(career)delete career.dataset.day;
+ if(OFFLINE&&['attempts','scores','prefs'].includes(key))refreshBoard();
+ else redrawDeck();
+ if(state.modal==='profile'&&!$('#pilotEdit'))showProfile();
+ else if(state.modal==='awards')showAwards()
+}
+window.addEventListener('storage',syncStorage);
 setInterval(countdown,1000);
 if(!OFFLINE){
  setInterval(reportTraffic,15000);
- window.addEventListener('hashchange',()=>{if(state.ready)openInvite()});
  document.addEventListener('visibilitychange',reportTraffic)
 }
 setInterval(()=>{if(!document.hidden&&state.view==='home'&&state.ready&&!OFFLINE){if(state.modal==='competition'){refreshBoard().then(rivalSummary).catch(()=>{});const tab=$('[data-scope][aria-pressed=true]');if(tab&&tab.dataset.scope!=='live')league(tab.dataset.scope)}else if(['board','profile'].includes(state.modal)||!state.modal)refreshBoard().catch(()=>{})}},15000);
@@ -145,12 +190,14 @@ function preferences(){
 }
 let scheduledEntries=[],draft=null;
 async function desk(){
+ const previous=panel.firstElementChild,from=state.modal;
  if(!OFFLINE&&!state.admin&&!state.adminKey){
   modal('unlock','Airport desk','<p>Only the owner can schedule an airport. Enter the owner key set on your server.</p><form id="unlock"><label>Owner key<input type="password" name="key" autocomplete="off" required></label><button class="primary full">Unlock schedule</button></form>');
   $('#unlock').onsubmit=e=>{e.preventDefault();state.adminKey=new FormData(e.target).get('key');desk()};return;
  }
  try{scheduledEntries=OFFLINE?Object.values(load('schedule',{})).filter(a=>a.day>=state.a.day).map(flight=>({flight})).sort((a,b)=>a.flight.day.localeCompare(b.flight.day)):(await api('schedule')).entries}
  catch(e){state.adminKey='';toast(e.message);return}
+ if(state.view!=='home'||state.modal!==from||panel.firstElementChild!==previous)return;
  modal('desk','Airport desk','<p>Schedule a runway for a date in India. Unassigned days cycle through seven airports. '+(OFFLINE?'This edition changes only this device.':'Changes apply to all players on this server.')+'</p><div class="buttons"><button class="primary" data-act="new">'+icon('Plus',18)+'Add airport</button><button class="secondary" data-act="example">'+icon('Download',17)+'Sample JSON</button></div><label class="uploader">'+icon('Upload')+' Import airport JSON<input type="file" accept=".json,application/json" id="file"></label><h3>Schedule · IST</h3><div id="agenda"></div>'+(state.adminKey?'<button class="secondary full" data-act="lock">Lock desk</button>':''),true);
  const dates=[...new Set([...Array.from({length:7},(_,i)=>plusDays(state.a.day,i)),...scheduledEntries.map(e=>e.flight.day)])].sort();
  $('#agenda').innerHTML=dates.map(d=>{
@@ -241,4 +288,8 @@ function act(id,el){
   case 'resubmit':return recordOnline(pendingFlight);
  }
 }
-document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;Promise.resolve(act(el.dataset.act,el)).catch(err=>toast(err.message))});
+document.addEventListener('click',async ev=>{
+ const el=ev.target.closest('[data-act]');
+ if(!el||el.disabled)return;
+ try{await act(el.dataset.act,el)}catch(err){toast(err.message)}
+});

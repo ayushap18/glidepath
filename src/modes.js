@@ -103,7 +103,7 @@ function practiceMenu(mode,choice){
  }
  form.oninput=update;update();
  form.onsubmit=e=>{
-  e.preventDefault();const data=read();
+  e.preventDefault();if(starting)return;const data=read();
   const a=configured();
   save('fleetChoice',a.aircraft);save('setup-'+mode,data);state.practice=a;start(false)
  }

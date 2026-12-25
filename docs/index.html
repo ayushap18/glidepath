@@ -2716,7 +2716,7 @@ function practiceMenu(mode,choice){
  }
  form.oninput=update;update();
  form.onsubmit=e=>{
-  e.preventDefault();const data=read();
+  e.preventDefault();if(starting)return;const data=read();
   const a=configured();
   save('fleetChoice',a.aircraft);save('setup-'+mode,data);state.practice=a;start(false)
  }
@@ -2966,6 +2966,7 @@ function logService(a,r){
  return lines.length?'<div class="reward">'+lines.join('<br>')+'</div>':''
 }
 function careerLaunch(id){
+ if(starting)return;
  state.practice=operation(id,serviceRecord(),istDay(),$('#dutyPlane')?.value);
  return start(false)
 }
@@ -3169,7 +3170,6 @@ function showFlightReport(film,rewards,rival,daily){
 }
 // Generate a read-only instructor recording for the local review link.
 function previewReport(){
- home();
  resultFilm=showcase({...state.a});
  state.view='result';
  showFlightReport(resultFilm)
@@ -3403,7 +3403,7 @@ function jetGlyph(c,x,y,size,angle,color){
 }
 // Runway coordinate schematic. The approach is tilted to fit a wide briefing card.
 function briefingMap(c,x,y,w,h,a){
- const {rect,txt,label,ramp}=brush(c);
+ const {rect,label}=brush(c);
  c.save();rect(x,y,w,h,10,'#030303');c.clip();c.translate(x,y);
  const rng=seedRand(a.length);
  for(let i=0;i<140;i++){
@@ -4013,7 +4013,7 @@ function consoleLayout(w,h){
  return [[margin,margin,n,top],[margin+n+gap,margin,p,top],stack?[margin,top+margin+gap,w-2*margin,h-top-2*margin-gap]:[pilotX,margin,w-margin-pilotX,top]]
 }
 function drawConsole(c,w,h,a,s,mask,trail,range,online,demo){
- const {rect,ramp,txt,label}=brush(c),buttons=[];
+ const {rect,ramp,label}=brush(c),buttons=[];
  const layout=consoleLayout(w,h);
  const edge=w>=1080?8:5;
  rect(0,0,w,h,0,ramp(0,0,0,h,'#101114','#060709','#030405','#050608'));
@@ -4229,7 +4229,7 @@ function landingPanel(c,x,y,w,h,a,s,d){
  label(s.touch?Math.abs(sink)+' FPM':rate,center,low,col<100?12:15,danger?coral:aqua,'center',col-(s.touch?7:28))
 }
 function instrumentStrip(c,w,h,a,s,mode){
- const {rect,ramp}=brush(c),d=flightReadings(a,s);
+ const {ramp}=brush(c),d=flightReadings(a,s);
  const short=h<285,compact=w<700,margin=compact?4:10,gap=compact?4:10;
  const height=short?35:compact?46:Math.min(69,Math.max(54,h*.118));
  const y=h-height-(compact?4:7),midW=Math.round(w*(compact?.428:.348)),side=(w-midW)*.5-margin-gap;
@@ -4409,6 +4409,7 @@ async function race(code){
  return start(false,race)
 }
 function practiceRace(){
+ if(starting)return;
  const a={...state.a,mode:'free',aircraft:'A320'},s=initial(a),samples=[];
  const capture=()=>samples.push([s.t,s.x,s.h,s.z,s.bank,s.yaw,s.stick,s.touch?.z??null]);
  capture();
@@ -4478,9 +4479,11 @@ async function api(path,data){
 let boardRequest=0;
 async function refreshBoard(){
  if(!OFFLINE){
-  const request=++boardRequest,b=await api('board');
+  const request=++boardRequest;
+  let b;
+  try{b=await api('board')}catch(e){if(request!==boardRequest)return;throw e}
   if(request!==boardRequest)return;
-  if(b.contest!==state.contest){if(state.view==='home')return boot();return}
+  if(b.contest!==state.contest){if(state.view==='home'&&!starting)return boot();return}
   state.board=b
  }
  else{
@@ -4494,28 +4497,71 @@ async function refreshBoard(){
  if(state.view==='home')redrawDeck();
  if(state.modal==='profile'||state.modal==='board')updateStandings();
 }
-async function boot(){
- boardRequest++;state.ready=false;
- try{const r=OFFLINE?localDay():await api('day');Object.assign(state,r);state.ready=true;state.board={rows:[],best:null,total:0};
-  if(location.hash==='#results'){previewReport();return}
-  if(location.hash==='#cockpit'){
-   if(!OFFLINE)history.replaceState(null,'',location.pathname+location.search);
-   await start(true,null,true);return
-  }
-  home();
-  if(['#leaderboard','#profile','#career'].includes(location.hash)){
-   if(location.hash==='#leaderboard')board(true);else if(location.hash==='#profile')showProfile();else{careerDesk();await refreshBoard()}
-   reportTraffic();return
-  }
-  if(!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}
-  await refreshBoard();reportTraffic();openInvite()
+let dayRequest=0;
+function openScreen(){
+ switch(location.hash){
+  case '#leaderboard':board();break;
+  case '#profile':showProfile();break;
+  case '#career':careerDesk();break;
+  case '#results':previewReport();break;
+  case '#cockpit':start(true,null,true);break;
+  default:return false
  }
- catch(e){home();toast('Could not connect to the flight server. Retry when connected.')}
+ return true
 }
+async function boot(){
+ const request=++dayRequest;
+ boardRequest++;state.ready=false;
+ let day;
+ try{day=OFFLINE?localDay():await api('day')}
+ catch{
+  if(request!==dayRequest||state.view!=='home')return;
+  home();toast('Could not connect to the flight server. Retry when connected.');return
+ }
+ if(request!==dayRequest)return;
+ Object.assign(state,day);state.ready=true;state.board={rows:[],best:null,total:0};
+ // A pilot can enter practice while the daily server is reconnecting.
+ if(state.view!=='home')return;
+ home();
+ const linked=openScreen();
+ if(!linked&&!pref.country&&!load('welcomed',false)){save('welcomed',true);setupPilot()}
+ reportTraffic();
+ // Profile, standings and the cockpit preview already request their own data.
+ if(['profile','board'].includes(state.modal)||state.view==='flight')return;
+ try{await refreshBoard()}
+ catch{
+  if(request===dayRequest&&state.view==='home'&&!panel.open)toast('Standings unavailable. The flight deck is still available.')
+ }
+ if(!linked&&request===dayRequest&&state.view==='home')openInvite()
+}
+window.addEventListener('hashchange',()=>{
+ if(!state.ready||state.view!=='home'||starting)return;
+ if(!openScreen())openInvite()
+});
+
+// Profile and flight history are shared by tabs on the same browser origin.
+// Invalidate only changed keys, keeping unsaved in-memory data for other keys.
+function syncStorage(event){
+ if(!event.key?.startsWith('gp1:'))return;
+ const key=event.key.slice(4);
+ delete cache[key];
+ if(key==='prefs'){
+  const current=load(key,null);
+  if(!current)return;
+  Object.assign(pref,current);cache.prefs=pref
+ }
+ if(state.view!=='home'||!['prefs','log','career','pilotXP','serviceRecord','scores','attempts'].includes(key))return;
+ const career=$('#career');
+ if(career)delete career.dataset.day;
+ if(OFFLINE&&['attempts','scores','prefs'].includes(key))refreshBoard();
+ else redrawDeck();
+ if(state.modal==='profile'&&!$('#pilotEdit'))showProfile();
+ else if(state.modal==='awards')showAwards()
+}
+window.addEventListener('storage',syncStorage);
 setInterval(countdown,1000);
 if(!OFFLINE){
  setInterval(reportTraffic,15000);
- window.addEventListener('hashchange',()=>{if(state.ready)openInvite()});
  document.addEventListener('visibilitychange',reportTraffic)
 }
 setInterval(()=>{if(!document.hidden&&state.view==='home'&&state.ready&&!OFFLINE){if(state.modal==='competition'){refreshBoard().then(rivalSummary).catch(()=>{});const tab=$('[data-scope][aria-pressed=true]');if(tab&&tab.dataset.scope!=='live')league(tab.dataset.scope)}else if(['board','profile'].includes(state.modal)||!state.modal)refreshBoard().catch(()=>{})}},15000);
@@ -4592,12 +4638,14 @@ function preferences(){
 }
 let scheduledEntries=[],draft=null;
 async function desk(){
+ const previous=panel.firstElementChild,from=state.modal;
  if(!OFFLINE&&!state.admin&&!state.adminKey){
   modal('unlock','Airport desk','<p>Only the owner can schedule an airport. Enter the owner key set on your server.</p><form id="unlock"><label>Owner key<input type="password" name="key" autocomplete="off" required></label><button class="primary full">Unlock schedule</button></form>');
   $('#unlock').onsubmit=e=>{e.preventDefault();state.adminKey=new FormData(e.target).get('key');desk()};return;
  }
  try{scheduledEntries=OFFLINE?Object.values(load('schedule',{})).filter(a=>a.day>=state.a.day).map(flight=>({flight})).sort((a,b)=>a.flight.day.localeCompare(b.flight.day)):(await api('schedule')).entries}
  catch(e){state.adminKey='';toast(e.message);return}
+ if(state.view!=='home'||state.modal!==from||panel.firstElementChild!==previous)return;
  modal('desk','Airport desk','<p>Schedule a runway for a date in India. Unassigned days cycle through seven airports. '+(OFFLINE?'This edition changes only this device.':'Changes apply to all players on this server.')+'</p><div class="buttons"><button class="primary" data-act="new">'+icon('Plus',18)+'Add airport</button><button class="secondary" data-act="example">'+icon('Download',17)+'Sample JSON</button></div><label class="uploader">'+icon('Upload')+' Import airport JSON<input type="file" accept=".json,application/json" id="file"></label><h3>Schedule · IST</h3><div id="agenda"></div>'+(state.adminKey?'<button class="secondary full" data-act="lock">Lock desk</button>':''),true);
  const dates=[...new Set([...Array.from({length:7},(_,i)=>plusDays(state.a.day,i)),...scheduledEntries.map(e=>e.flight.day)])].sort();
  $('#agenda').innerHTML=dates.map(d=>{
@@ -4688,7 +4736,11 @@ function act(id,el){
   case 'resubmit':return recordOnline(pendingFlight);
  }
 }
-document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;Promise.resolve(act(el.dataset.act,el)).catch(err=>toast(err.message))});
+document.addEventListener('click',async ev=>{
+ const el=ev.target.closest('[data-act]');
+ if(!el||el.disabled)return;
+ try{await act(el.dataset.act,el)}catch(err){toast(err.message)}
+});
 
 // Each phrase occupies a two-second slot in the bundled recording.
 const phrases=['line','speed','add','reduce','high','low',500,200,100,50,'flare','brake'];
@@ -4805,7 +4857,12 @@ function chime(){
  const ctx=audio.ctx,osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=740;gain.gain.setValueAtTime(.08,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.32);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.34)
 }
 function resetKeys(){powerAim=null;drag=null;orbit=0;pressed=0;pointers.clear();document.querySelectorAll('.held').forEach(el=>el.classList.remove('held'))}
-function leave(){renderer?.release();renderer=null;cancelAnimationFrame(frameHandle);resetKeys();state.view='home';paused=false;volume();reportTraffic();if(state.a.day!==istDay())boot();else home()}
+function leave(reload=false){
+ renderer?.release();renderer=null;cancelAnimationFrame(frameHandle);resetKeys();
+ state.view='home';paused=false;volume();reportTraffic();
+ if(reload||state.a.day!==istDay())return boot();
+ home()
+}
 function pause(menu=true){
  if(state.view!=='flight')return;paused=true;resetKeys();cancelAnimationFrame(frameHandle);volume();
  if(menu){
@@ -4818,7 +4875,6 @@ function pause(menu=true){
  }
 }
 function resume(){if(!paused||state.view!=='flight'||$('.watchFlight'))return;paused=false;clock=performance.now();volume();frameHandle=requestAnimationFrame(animate)}
-function padButton(key,label,text){return '<button data-key="'+key+'" aria-label="'+label+'" title="'+label+'">'+text+'</button>'}
 let activeRules,activeDaily,pendingFlight;
 function dailyModel(){
  return {initial,step,coach,replay}
@@ -4831,18 +4887,25 @@ async function start(demo,rival=null,previewOnly=false){
  try{
   if(!state.ready&&!state.practice)throw Error('Connect to the flight server first.');
   if(pref.audio&&!previewOnly)enableAudio();
-  pendingFlight=null;
   let daily=null;
   if(!OFFLINE&&ranked){
-   const {contest,rules,a}=state;
+   const {contest,rules,a,view,modal}=state,source=panel.firstElementChild,screen=root.firstElementChild;
    if(rules!==RULES)throw Error('Daily rules unavailable. Reload the flight deck.');
-   const session=await api('start',{contest,rules});
+   const stillHere=()=>state.view===view&&state.modal===modal&&source===panel.firstElementChild&&screen===root.firstElementChild;
+   let session;
+   try{session=await api('start',{contest,rules})}
+   catch(e){if(!stillHere())return;throw e}
+   // The ticket was issued, but never replace a different screen or a resumed flight.
+   if(!stillHere()){
+    refreshBoard().catch(()=>{});return
+   }
    if(contest!==state.contest||rules!==state.rules||state.practice||!session.token||
       session.rules!==rules)throw Error('Daily rules changed. Reload the flight deck.');
    daily={contest,rules,token:session.token,a:{...a}};
+   if(state.board.totalTries!=null)state.board.totalTries+=Math.max(0,session.tries-state.board.tries);
    state.board.tries=session.tries;
   }
-  else if(OFFLINE&&ranked&&state.a.day!==istDay()){await boot();return toast('A new challenge just opened.')}
+  else if(OFFLINE&&ranked&&state.a.day!==istDay()){await leave(true);return toast('A new challenge just opened.')}
   if(ranked){
    boardRequest++;
    if(OFFLINE){
@@ -4850,7 +4913,7 @@ async function start(demo,rival=null,previewOnly=false){
     save('attempts',{contest:state.contest,tries:state.board.tries})
    }
   }
-  activeDaily=daily;
+  pendingFlight=null;activeDaily=daily;
   activeRace=ranked||rival?.practice?rival:null;
   activeRules=state.practice?{initial,step,coach,replay}:dailyModel();
   cancelAnimationFrame(frameHandle);resetKeys();state.view='flight';state.modal='';panel.close();demonstration=demo;
@@ -4873,8 +4936,9 @@ async function start(demo,rival=null,previewOnly=false){
   attachCamera($('#scene'));
   if(!renderer.accelerated())toast('Lightweight view · Enable WebGL 2 for full 3D');
   if(previewOnly)return;
+  if(document.hidden)return pause();
   clock=performance.now();frameHandle=requestAnimationFrame(animate);
- }catch(e){if(!state.ready||e.message.includes('changed')){leave();await boot()}toast(e.message)}finally{starting=false}
+ }catch(e){if(!state.ready||e.message.includes('changed'))await leave(true);toast(e.message)}finally{starting=false}
 }
 function animate(now){
  if(paused||state.view!=='flight')return;

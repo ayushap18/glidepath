@@ -54,8 +54,8 @@ test('hangar choice overrides a saved Free Flight selection and reaches launch',
  let markup='',started=false;
  const form={querySelector:()=>null},brief={},specs={};
  const elements={'#fleetSelect':{value:'B747'},'#modeForm':form,'#modeBrief':brief,'#fleetSpecs':specs};
- const actions=js.slice(js.indexOf('function act(id,el)'),js.indexOf("document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]')"));
- const run=new Function('Image','Path2D','$','state','load','save','resetDeck','modal','FormData','start',shared+"\n"+actions+'\nhome=resetDeck;return act');
+ const actions=js.slice(js.indexOf('function act(id,el)'),js.indexOf("document.addEventListener('click'",js.indexOf('function act(id,el)')));
+ const run=new Function('Image','Path2D','$','state','load','save','resetDeck','modal','FormData','start',shared+"\n"+actions+'\nlet starting=false;home=resetDeck;return act');
  class Fields{
   constructor(){
    const values=[...markup.matchAll(/<select name="(.*?)">([^]*?)<\/select>/g)].map(([,key,opts])=>[key,opts.match(/value="([^"]+)" selected/)[1]]);
